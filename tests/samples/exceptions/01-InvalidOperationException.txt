@@ -1,0 +1,8 @@
+System.InvalidOperationException: Failed to load settings from '/app/config/appsettings.Production.json'.
+ ---> System.IO.FileNotFoundException: Could not find file '/app/config/appsettings.Production.json'.
+File name: '/app/config/appsettings.Production.json'
+   at SampleApp.Configuration.SettingsLoader.ReadSettingsFile(String path) in /src/SampleGen/SampleApp/Configuration.cs:line 32
+   at SampleApp.Configuration.SettingsLoader.Load(String path) in /src/SampleGen/SampleApp/Configuration.cs:line 22
+   --- End of inner exception stack trace ---
+   at SampleApp.Configuration.SettingsLoader.Load(String path) in /src/SampleGen/SampleApp/Configuration.cs:line 26
+   at SampleApp.Configuration.SettingsLoader.LoadOrDefault(String path) in /src/SampleGen/SampleApp/Configuration.cs:line 9

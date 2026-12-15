@@ -17,6 +17,7 @@
   "distinctProblems": 6,
   "files": [
     "ilogger-simple.log",
+    "ilogger-simple-timestamps.log",
     "ilogger-json.log",
     "ilogger-systemd.log",
     "serilog.log",

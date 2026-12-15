@@ -1,0 +1,117 @@
+[
+  {
+    "file": "01-InvalidOperationException.txt",
+    "exception": {
+      "type": "System.InvalidOperationException",
+      "message": "Failed to load settings from \u0027/app/config/appsettings.Production.json\u0027.",
+      "frameCount": 2,
+      "firstFrame": "SampleApp.Configuration.SettingsLoader.Load",
+      "data": {},
+      "inner": {
+        "type": "System.IO.FileNotFoundException",
+        "message": "Could not find file \u0027/app/config/appsettings.Production.json\u0027.",
+        "frameCount": 2,
+        "firstFrame": "SampleApp.Configuration.SettingsLoader.ReadSettingsFile",
+        "data": {},
+        "inner": null,
+        "aggregateInners": []
+      },
+      "aggregateInners": []
+    }
+  },
+  {
+    "file": "02-NullReferenceException.txt",
+    "exception": {
+      "type": "System.NullReferenceException",
+      "message": "Object reference not set to an instance of an object.",
+      "frameCount": 2,
+      "firstFrame": "SampleApp.Orders.OrderService.CalculateTotal",
+      "data": {},
+      "inner": null,
+      "aggregateInners": []
+    }
+  },
+  {
+    "file": "03-HttpRequestException.txt",
+    "exception": {
+      "type": "System.Net.Http.HttpRequestException",
+      "message": "Response status code does not indicate success: 422 (Unprocessable Entity).",
+      "frameCount": 4,
+      "firstFrame": "System.Net.Http.HttpResponseMessage.EnsureSuccessStatusCode",
+      "data": {},
+      "inner": null,
+      "aggregateInners": []
+    }
+  },
+  {
+    "file": "04-DbUpdateException.txt",
+    "exception": {
+      "type": "Microsoft.EntityFrameworkCore.DbUpdateException",
+      "message": "An error occurred while saving the entity changes. See the inner exception for details.",
+      "frameCount": 2,
+      "firstFrame": "SampleApp.Users.UserRepository.Add",
+      "data": {},
+      "inner": {
+        "type": "Npgsql.PostgresException",
+        "message": "23505: duplicate key value violates unique constraint \u0022IX_Users_Email\u0022\n\nDETAIL: Key (\u0022Email\u0022)=(ana@example.com) already exists.",
+        "frameCount": 2,
+        "firstFrame": "SampleApp.Users.UserRepository.ExecuteInsert",
+        "data": {
+          "Severity": "ERROR",
+          "InvariantSeverity": "ERROR",
+          "SqlState": "23505",
+          "MessageText": "duplicate key value violates unique constraint \u0022IX_Users_Email\u0022",
+          "Detail": "Key (\u0022Email\u0022)=(ana@example.com) already exists.",
+          "SchemaName": "public",
+          "TableName": "Users",
+          "ConstraintName": "IX_Users_Email"
+        },
+        "inner": null,
+        "aggregateInners": []
+      },
+      "aggregateInners": []
+    }
+  },
+  {
+    "file": "05-AggregateException.txt",
+    "exception": {
+      "type": "System.AggregateException",
+      "message": "One or more errors occurred. (The operation has timed out while reading sales from the warehouse API.) (Refund row 17 has an unknown currency \u0027XYZ\u0027.)",
+      "frameCount": 4,
+      "firstFrame": "System.Threading.Tasks.Task.WaitAllCore",
+      "data": {},
+      "inner": {
+        "type": "System.TimeoutException",
+        "message": "The operation has timed out while reading sales from the warehouse API.",
+        "frameCount": 4,
+        "firstFrame": "SampleApp.Reports.ReportBuilder.LoadSales",
+        "data": {},
+        "inner": null,
+        "aggregateInners": []
+      },
+      "aggregateInners": [
+        {
+          "type": "System.IO.InvalidDataException",
+          "message": "Refund row 17 has an unknown currency \u0027XYZ\u0027.",
+          "frameCount": 4,
+          "firstFrame": "SampleApp.Reports.ReportBuilder.LoadRefunds",
+          "data": {},
+          "inner": null,
+          "aggregateInners": []
+        }
+      ]
+    }
+  },
+  {
+    "file": "06-SmtpException.txt",
+    "exception": {
+      "type": "System.Net.Mail.SmtpException",
+      "message": "Mailbox unavailable. The server response was: 4.2.1 Try again later",
+      "frameCount": 3,
+      "firstFrame": "SampleApp.Jobs.DigestEmailJob.SendAsync",
+      "data": {},
+      "inner": null,
+      "aggregateInners": []
+    }
+  }
+]

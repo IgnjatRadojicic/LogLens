@@ -1,0 +1,17 @@
+Microsoft.EntityFrameworkCore.DbUpdateException: An error occurred while saving the entity changes. See the inner exception for details.
+ ---> Npgsql.PostgresException (0x80004005): 23505: duplicate key value violates unique constraint "IX_Users_Email"
+
+DETAIL: Key ("Email")=(ana@example.com) already exists.
+   at SampleApp.Users.UserRepository.ExecuteInsert(String email) in /src/SampleGen/SampleApp/Users.cs:line 22
+   at SampleApp.Users.UserRepository.Add(String email) in /src/SampleGen/SampleApp/Users.cs:line 13
+  Exception data:
+    Severity: ERROR
+    SqlState: 23505
+    MessageText: duplicate key value violates unique constraint "IX_Users_Email"
+    Detail: Key ("Email")=(ana@example.com) already exists.
+    SchemaName: public
+    TableName: Users
+    ConstraintName: IX_Users_Email
+   --- End of inner exception stack trace ---
+   at SampleApp.Users.UserRepository.Add(String email) in /src/SampleGen/SampleApp/Users.cs:line 17
+   at SampleApp.Users.AuthController.Register(String email) in /src/SampleGen/SampleApp/Users.cs:line 40

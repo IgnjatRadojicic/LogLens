@@ -1,0 +1,4 @@
+System.Net.Mail.SmtpException: Mailbox unavailable. The server response was: 4.2.1 Try again later
+   at SampleApp.Jobs.DigestEmailJob.SendAsync(Int32 userId) in /src/SampleGen/SampleApp/Jobs.cs:line 10
+   at Hangfire.Server.CoreBackgroundJobPerformer.Perform(Func`1 job) in /src/SampleGen/SampleApp/Jobs.cs:line 21
+   at Hangfire.Server.Worker.TryPerform(Func`1 job) in /src/SampleGen/SampleApp/Jobs.cs:line 30

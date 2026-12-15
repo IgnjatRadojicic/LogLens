@@ -1,0 +1,3 @@
+System.NullReferenceException: Object reference not set to an instance of an object.
+   at SampleApp.Orders.OrderService.CalculateTotal(Order order) in /src/SampleGen/SampleApp/Orders.cs:line 10
+   at SampleApp.Orders.OrdersController.GetTotal(Order order) in /src/SampleGen/SampleApp/Orders.cs:line 27
