@@ -21,9 +21,20 @@ public static partial class MessageNormalizer
         text = SingleQuotedRegex().Replace(text, "'{*}'");
         text = DoubleQuotedRegex().Replace(text, "\"{*}\"");
         text = HexRegex().Replace(text, "{hex}");
-        text = NumberRegex().Replace(text, "{n}");
+        text = NumberRegex().Replace(text, number => IsStatusCode(text, number) ? number.Value : "{n}");
         return WhitespaceRegex().Replace(text, " ").Trim();
     }
+
+    /// <summary>
+    /// An HTTP status code is part of the problem, not a value: "PayPal returned 404" and "PayPal returned 500" are
+    /// two problems. A number counts as one when it is 100 to 599 and follows a word such as status, code,
+    /// returned, HTTP or success (.NET's "Response status code does not indicate success: 404").
+    /// </summary>
+    private static bool IsStatusCode(string text, Match number) =>
+        number.Length == 3
+        && number.Value.All(char.IsAsciiDigit)
+        && number.Value[0] is >= '1' and <= '5'
+        && StatusContextRegex().IsMatch(text.AsSpan(0, number.Index));
 
     /// <summary>
     /// Replaces each JSON object, and each array of objects or strings, with <c>{json}</c>: a logged API response
@@ -126,6 +137,9 @@ public static partial class MessageNormalizer
     // Whole numbers only: the 2 in "Http2" or "IX_Users_Email2" is part of a word and stays.
     [GeneratedRegex(@"(?<![\w.])-?\d+(?:[.,]\d+)*(?![\w])")]
     private static partial Regex NumberRegex();
+
+    [GeneratedRegex(@"\b(?:status|code|returned|responded(?: with)?|HTTP(?:/\d(?:\.\d)?)?|success)[\s:=(]*$", RegexOptions.IgnoreCase)]
+    private static partial Regex StatusContextRegex();
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex WhitespaceRegex();

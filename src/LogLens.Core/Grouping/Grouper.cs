@@ -26,7 +26,7 @@ public sealed class Grouper
     public Grouper(LogLensOptions? options = null)
     {
         _options = options ?? LogLensOptions.Default;
-        Handlers = [new EfNpgsqlHandler(_options.SqlStates), new HangfireHandler()];
+        Handlers = [new EfNpgsqlHandler(_options.SqlStates), new HttpStatusHandler(), new HangfireHandler()];
     }
 
     public IReadOnlyList<IGroupHandler> Handlers { get; }
