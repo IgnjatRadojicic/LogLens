@@ -31,6 +31,13 @@ Console.WriteLine($"Writing samples to {outDir}");
 // The simple formatter with no timestamp is what a default ASP.NET Core app writes (Plantitask).
 Write("ilogger-simple.log", (path, scenario) => MelSampleLog.WriteFile(path,
     b => b.AddSimpleConsole(o => o.ColorBehavior = LoggerColorBehavior.Disabled), scenario));
+// The same with TimestampFormat set, as Plantitask now has it in appsettings.json.
+Write("ilogger-simple-timestamps.log", (path, scenario) => MelSampleLog.WriteFile(path,
+    b => b.AddSimpleConsole(o =>
+    {
+        o.ColorBehavior = LoggerColorBehavior.Disabled;
+        o.TimestampFormat = "yyyy-MM-dd HH:mm:ss.fff zzz ";
+    }), scenario));
 Write("ilogger-json.log", (path, scenario) => MelSampleLog.WriteFile(path, b => b.AddJsonConsole(), scenario));
 Write("ilogger-systemd.log", (path, scenario) => MelSampleLog.WriteFile(path, b => b.AddSystemdConsole(), scenario));
 
@@ -48,6 +55,23 @@ var first = runs[0].Log;
 var asyncException = first.Exceptions.First(e => e is HttpRequestException);
 File.WriteAllText(Path.Combine(outDir, "plain-exception.txt"), asyncException.ToString() + Environment.NewLine);
 Console.WriteLine("  plain-exception.txt");
+
+// Exception parser fixtures: each distinct exception as plain text, with its true values from the object.
+var exceptionsDir = Path.Combine(outDir, "exceptions");
+Directory.CreateDirectory(exceptionsDir);
+var fixtures = first.Exceptions
+    .GroupBy(e => e.GetType())
+    .Select((group, index) =>
+    {
+        var exception = group.First();
+        var file = $"{index + 1:00}-{exception.GetType().Name}.txt";
+        File.WriteAllText(Path.Combine(exceptionsDir, file), exception.ToString() + Environment.NewLine);
+        return new { file, exception = GroundTruth.Describe(exception) };
+    })
+    .ToList();
+File.WriteAllText(Path.Combine(exceptionsDir, "expected.json"),
+    JsonSerializer.Serialize(fixtures, new JsonSerializerOptions(JsonSerializerDefaults.Web) { WriteIndented = true }) + Environment.NewLine);
+Console.WriteLine($"  exceptions/ ({fixtures.Count} fixtures + expected.json)");
 
 // Every format ran the same scenario, so the counts must match before they become the expected results.
 if (runs.Any(r => r.Log.Events != first.Events || r.Log.Exceptions.Count != first.Exceptions.Count))
