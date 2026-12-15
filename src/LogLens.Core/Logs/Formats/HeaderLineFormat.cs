@@ -24,7 +24,7 @@ public abstract class HeaderLineFormat(EventFactory events) : ILogFormat
             {
                 if (current is not null)
                 {
-                    yield return events.FromLines(startLine, current.Timestamp, current.Level, current.Category, body);
+                    yield return Build(startLine, current, body);
                 }
 
                 current = header;
@@ -41,13 +41,20 @@ public abstract class HeaderLineFormat(EventFactory events) : ILogFormat
 
         if (current is not null)
         {
-            yield return events.FromLines(startLine, current.Timestamp, current.Level, current.Category, body);
+            yield return Build(startLine, current, body);
         }
     }
+
+    private LogEvent Build(int startLine, EventHeader header, IReadOnlyList<string> body) =>
+        events.FromLines(startLine, header.Timestamp, header.Level, header.Category, body) with { EventId = header.EventId };
 
     /// <summary>Recognises a header line and reads it; <see cref="EventHeader.FirstLines"/> is any text after the header on that line.</summary>
     protected abstract bool TryReadHeader(string line, out EventHeader header);
 }
 
 /// <param name="FirstLines">Event text that is on the header line itself: the message, sometimes the exception's first line.</param>
-public sealed record EventHeader(DateTimeOffset? Timestamp, LogSeverity? Level, string? Category, IReadOnlyList<string> FirstLines);
+public sealed record EventHeader(DateTimeOffset? Timestamp, LogSeverity? Level, string? Category, IReadOnlyList<string> FirstLines)
+{
+    /// <summary>ILogger's event id, for the formats that write one in the header (<c>Category[1201]</c>).</summary>
+    public int? EventId { get; init; }
+}

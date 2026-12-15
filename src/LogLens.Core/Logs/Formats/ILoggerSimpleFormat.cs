@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace LogLens.Core.Logs.Formats;
@@ -29,7 +30,10 @@ public sealed partial class ILoggerSimpleFormat(EventFactory events) : HeaderLin
             EventFactory.ParseTimestamp(match.Groups["ts"].Value),
             LevelNames.Parse(match.Groups["level"].Value),
             match.Groups["category"].Value,
-            match.Groups["message"].Success ? [match.Groups["message"].Value] : []);
+            match.Groups["message"].Success ? [match.Groups["message"].Value] : [])
+        {
+            EventId = int.Parse(match.Groups["eventId"].Value, CultureInfo.InvariantCulture),
+        };
         return true;
     }
 

@@ -35,7 +35,13 @@ public sealed class ILoggerJsonFormat(EventFactory events) : ILogFormat
                 LevelNames.Parse(JsonLines.String(json, "LogLevel")),
                 JsonLines.String(json, "Category"),
                 JsonLines.String(json, "Message") ?? "",
-                JsonLines.String(json, "Exception"));
+                JsonLines.String(json, "Exception")) with
+            {
+                EventId = json.TryGetProperty("EventId", out var eventId) && eventId.TryGetInt32(out var id) ? id : null,
+                MessageTemplate = json.TryGetProperty("State", out var state) && state.ValueKind == JsonValueKind.Object
+                    ? JsonLines.String(state, "{OriginalFormat}")
+                    : null,
+            };
         }
     }
 }

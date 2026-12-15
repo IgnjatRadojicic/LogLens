@@ -27,7 +27,10 @@ public sealed partial class ILoggerSystemdFormat(EventFactory events) : HeaderLi
             Timestamp: null,
             LevelNames.FromSyslogPriority(int.Parse(match.Groups["priority"].Value)),
             match.Groups["category"].Value,
-            Unflatten(match.Groups["rest"].Value));
+            Unflatten(match.Groups["rest"].Value))
+        {
+            EventId = int.Parse(match.Groups["eventId"].Value, System.Globalization.CultureInfo.InvariantCulture),
+        };
         return true;
     }
 

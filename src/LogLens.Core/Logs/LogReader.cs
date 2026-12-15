@@ -68,15 +68,16 @@ public sealed class LogReader
             nameof(name));
 
     /// <summary>
-    /// Gives each event with an exception the <see cref="ContextSize"/> events before it, one line each. Events that
-    /// already carry context (the fallback reader sets its own) are left alone.
+    /// Gives each event that will be grouped (an exception, or Warning and above) the <see cref="ContextSize"/> events
+    /// before it, one line each. Events that already carry context (the fallback reader sets its own) are left alone.
     /// </summary>
     public static IEnumerable<LogEvent> WithContext(IEnumerable<LogEvent> events)
     {
         var recent = new Queue<string>();
         foreach (var logEvent in events)
         {
-            yield return logEvent.Exception is not null && logEvent.ContextBefore.Count == 0
+            var needsContext = logEvent.Exception is not null || logEvent.Level >= LogSeverity.Warning;
+            yield return needsContext && logEvent.ContextBefore.Count == 0
                 ? logEvent with { ContextBefore = recent.ToArray() }
                 : logEvent;
 

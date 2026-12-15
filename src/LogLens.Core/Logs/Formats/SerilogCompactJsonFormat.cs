@@ -32,7 +32,7 @@ public sealed partial class SerilogCompactJsonFormat(EventFactory events) : ILog
                 LevelNames.Parse(JsonLines.String(json, "@l")) ?? LogSeverity.Information,
                 JsonLines.String(json, "SourceContext"),
                 message,
-                JsonLines.String(json, "@x"));
+                JsonLines.String(json, "@x")) with { MessageTemplate = JsonLines.String(json, "@mt") };
         }
     }
 
