@@ -22,6 +22,7 @@ public sealed class LogReader
             new ILoggerJsonFormat(events),
             new ILoggerSystemdFormat(events),
             new SerilogTextFormat(events),
+            new SerilogConsoleFormat(events),
             new SerilogCompactJsonFormat(events),
             new NLogFormat(events),
         ];
