@@ -33,11 +33,11 @@ public sealed partial class ExceptionParser(InAppClassifier? classifier = null)
     /// <summary>Parses the first exception in <paramref name="lines"/>; null when the first non-blank line does not start one.</summary>
     public ExceptionInfo? Parse(IEnumerable<string> lines)
     {
-        Run? run = null;
+        ParseState? state = null;
         foreach (var raw in lines)
         {
             var line = raw.Trim();
-            if (run is null)
+            if (state is null)
             {
                 if (line.Length == 0)
                 {
@@ -49,15 +49,15 @@ public sealed partial class ExceptionParser(InAppClassifier? classifier = null)
                     return null;
                 }
 
-                run = new Run(_classifier, new Node(type, NodeKind.Root, parent: null));
-                run.AddMessage(message);
+                state = new ParseState(_classifier, new ExceptionBuilder(type, Nesting.Root, parent: null));
+                state.AddMessage(message);
                 continue;
             }
 
-            run.Process(line);
+            state.Process(line);
         }
 
-        return run?.Root.Build();
+        return state?.Root.Build();
     }
 
     internal static bool TryParseHeader(string line, out string type, out string message)
@@ -75,7 +75,7 @@ public sealed partial class ExceptionParser(InAppClassifier? classifier = null)
         return lastSegment.EndsWith("Exception", StringComparison.Ordinal) && (hasMessagePart || type.Contains('.'));
     }
 
-    private static bool TryParseFrame(string line, InAppClassifier classifier, out StackFrame frame)
+    private static bool TryParseFrame(string line, InAppClassifier classifier, out FrameInfo frame)
     {
         var match = FrameRegex().Match(line);
         if (!match.Success)
@@ -85,7 +85,7 @@ public sealed partial class ExceptionParser(InAppClassifier? classifier = null)
         }
 
         var method = match.Groups["method"].Value;
-        frame = new StackFrame(
+        frame = new FrameInfo(
             method,
             match.Groups["params"].Value,
             match.Groups["file"].Success ? match.Groups["file"].Value : null,
@@ -106,13 +106,15 @@ public sealed partial class ExceptionParser(InAppClassifier? classifier = null)
     [GeneratedRegex(@"^(?<key>[A-Za-z][\w.]*):(?: (?<value>.*))?$")]
     private static partial Regex DataRegex();
 
-    private enum NodeKind
+    /// <summary>How an exception sits inside its parent, which decides the marker that closes it.</summary>
+    private enum Nesting
     {
         Root,
         Inner,
         AggregateInner,
     }
 
+    /// <summary>Which part of the current exception the lines are in; the same line can mean different things in each.</summary>
     private enum Section
     {
         Message,
@@ -120,23 +122,27 @@ public sealed partial class ExceptionParser(InAppClassifier? classifier = null)
         Data,
     }
 
-    private sealed class Node(string type, NodeKind kind, Node? parent)
+    /// <summary>
+    /// One exception while its lines are still arriving: a mutable tree node that collects the pieces, knows its
+    /// parent so the parser can step back out, and turns into an immutable <see cref="ExceptionInfo"/> with Build.
+    /// </summary>
+    private sealed class ExceptionBuilder(string type, Nesting kind, ExceptionBuilder? parent)
     {
         public string Type { get; } = type;
 
-        public NodeKind Kind { get; } = kind;
+        public Nesting Kind { get; } = kind;
 
-        public Node? Parent { get; } = parent;
+        public ExceptionBuilder? Parent { get; } = parent;
 
         public List<string> MessageLines { get; } = [];
 
-        public List<StackFrame> Frames { get; } = [];
+        public List<FrameInfo> Frames { get; } = [];
 
         public Dictionary<string, string> Data { get; } = [];
 
-        public Node? Inner { get; set; }
+        public ExceptionBuilder? Inner { get; set; }
 
-        public List<Node> AggregateInners { get; } = [];
+        public List<ExceptionBuilder> AggregateInners { get; } = [];
 
         public ExceptionInfo Build()
         {
@@ -150,18 +156,18 @@ public sealed partial class ExceptionParser(InAppClassifier? classifier = null)
                 string.Join('\n', MessageLines),
                 Frames,
                 Inner?.Build(),
-                AggregateInners.Select(node => node.Build()).ToList(),
+                AggregateInners.Select(builder => builder.Build()).ToList(),
                 Data);
         }
     }
 
     /// <summary>The state of one parse: which exception the lines belong to, and which part of it.</summary>
-    private sealed class Run(InAppClassifier classifier, Node root)
+    private sealed class ParseState(InAppClassifier classifier, ExceptionBuilder root)
     {
-        private Node _current = root;
+        private ExceptionBuilder _current = root;
         private Section _section = Section.Message;
 
-        public Node Root { get; } = root;
+        public ExceptionBuilder Root { get; } = root;
 
         public void Process(string line)
         {
@@ -176,12 +182,12 @@ public sealed partial class ExceptionParser(InAppClassifier? classifier = null)
 
             if (closesAggregateInner)
             {
-                while (_current.Kind != NodeKind.AggregateInner && _current.Parent is not null)
+                while (_current.Kind != Nesting.AggregateInner && _current.Parent is not null)
                 {
                     _current = _current.Parent;
                 }
 
-                if (_current.Kind == NodeKind.AggregateInner)
+                if (_current.Kind == Nesting.AggregateInner)
                 {
                     _current = _current.Parent!;
                 }
@@ -221,9 +227,9 @@ public sealed partial class ExceptionParser(InAppClassifier? classifier = null)
                 var close = line.IndexOf(") ", StringComparison.Ordinal);
                 if (close > 0 && TryParseHeader(line[(close + 2)..], out var type, out var message))
                 {
-                    var node = new Node(type, NodeKind.AggregateInner, _current);
-                    _current.AggregateInners.Add(node);
-                    Enter(node, message);
+                    var builder = new ExceptionBuilder(type, Nesting.AggregateInner, _current);
+                    _current.AggregateInners.Add(builder);
+                    Enter(builder, message);
                     return;
                 }
             }
@@ -237,7 +243,7 @@ public sealed partial class ExceptionParser(InAppClassifier? classifier = null)
 
             if (line == EndOfInner)
             {
-                if (_current.Kind == NodeKind.Inner)
+                if (_current.Kind == Nesting.Inner)
                 {
                     _current = _current.Parent!;
                 }
@@ -292,14 +298,14 @@ public sealed partial class ExceptionParser(InAppClassifier? classifier = null)
 
         private void StartInner(string type, string message)
         {
-            var node = new Node(type, NodeKind.Inner, _current);
-            _current.Inner = node;
-            Enter(node, message);
+            var builder = new ExceptionBuilder(type, Nesting.Inner, _current);
+            _current.Inner = builder;
+            Enter(builder, message);
         }
 
-        private void Enter(Node node, string message)
+        private void Enter(ExceptionBuilder builder, string message)
         {
-            _current = node;
+            _current = builder;
             _section = Section.Message;
             AddMessage(message);
         }

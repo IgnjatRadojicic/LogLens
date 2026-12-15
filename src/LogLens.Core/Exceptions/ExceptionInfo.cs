@@ -16,7 +16,7 @@ namespace LogLens.Core.Exceptions;
 public sealed record ExceptionInfo(
     string Type,
     string Message,
-    IReadOnlyList<StackFrame> Frames,
+    IReadOnlyList<FrameInfo> Frames,
     ExceptionInfo? Inner,
     IReadOnlyList<ExceptionInfo> AggregateInners,
     IReadOnlyDictionary<string, string> Data)
@@ -24,7 +24,7 @@ public sealed record ExceptionInfo(
     /// <summary>The last exception in the <see cref="Inner"/> chain: usually the real cause.</summary>
     public ExceptionInfo Innermost => Inner?.Innermost ?? this;
 
-    public IEnumerable<StackFrame> InAppFrames => Frames.Where(frame => frame.IsInApp);
+    public IEnumerable<FrameInfo> InAppFrames => Frames.Where(frame => frame.IsInApp);
 }
 
 /// <summary>One <c>at ...</c> line.</summary>
@@ -33,4 +33,4 @@ public sealed record ExceptionInfo(
 /// <param name="File">Source file, when the app shipped its .pdb files; production logs often have none.</param>
 /// <param name="Line">Line number, when <see cref="File"/> is known.</param>
 /// <param name="IsInApp">False for library code (System., Microsoft., Npgsql....), see <see cref="InAppClassifier"/>.</param>
-public sealed record StackFrame(string Method, string Parameters, string? File, int? Line, bool IsInApp);
+public sealed record FrameInfo(string Method, string Parameters, string? File, int? Line, bool IsInApp);

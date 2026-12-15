@@ -22,7 +22,7 @@ public class ExceptionParserTests
         Assert.Equal("Object reference not set to an instance of an object.", ex.Message);
         Assert.Equal(2, ex.Frames.Count);
         Assert.Equal(
-            new StackFrame("SampleApp.Orders.OrderService.CalculateTotal", "Order order", "/src/SampleGen/SampleApp/Orders.cs", 10, true),
+            new FrameInfo("SampleApp.Orders.OrderService.CalculateTotal", "Order order", "/src/SampleGen/SampleApp/Orders.cs", 10, true),
             ex.Frames[0]);
         Assert.Null(ex.Inner);
         Assert.Empty(ex.AggregateInners);

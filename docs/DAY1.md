@@ -41,7 +41,7 @@ The core that every format uses. Input: the text of one exception (identical in 
 call `Exception.ToString()`). Output:
 ```
 ExceptionInfo   Type, Message, Frames, Inner, InnerList (AggregateException)
-StackFrame      Method, File?, Line?, IsInApp
+FrameInfo       Method, File?, Line?, IsInApp
 ```
 - `--->` inner exceptions, `--- End of ... stack trace ---` lines, async frames (`<Method>d__5.MoveNext()` becomes
   `Method`), `AggregateException` lists.
