@@ -50,11 +50,22 @@ public class GroupingSampleTests
     }
 
     [Fact]
-    public void The_fallback_finds_the_six_exception_problems()
+    public void The_fallback_finds_the_same_problems_from_exceptions_and_level_words()
     {
         var result = Analyze("serilog-custom.log").Grouping;
 
-        Assert.Equal(ExceptionProblems.OrderBy(p => p.Key), CountsByType(result).OrderBy(p => p.Key));
+        Assert.Equal(ExceptionProblems.Append(KeyValuePair.Create(NoException, 4)).OrderBy(p => p.Key), CountsByType(result).OrderBy(p => p.Key));
+        Assert.Equal(20, result.EventCount); // the fallback only creates events grouping needs
+    }
+
+    [Theory]
+    [MemberData(nameof(FilesWithAllExceptions))]
+    public void The_http_status_of_a_failed_call_is_part_of_the_problem(string file)
+    {
+        var group = Analyze(file).Grouping.Groups.Single(g => g.Example.Exception?.Type == "System.Net.Http.HttpRequestException");
+
+        Assert.Contains("http 422", group.Fingerprint.Key, StringComparison.Ordinal);
+        Assert.Equal("HTTP status 422 (Unprocessable Entity) from a call to another service.", Assert.Single(group.Facts));
     }
 
     [Fact]
@@ -106,6 +117,7 @@ public class GroupingSampleTests
     [InlineData("ilogger-json.log", FingerprintKind.Template)]
     [InlineData("serilog-compact.clef", FingerprintKind.Template)]
     [InlineData("nlog.log", FingerprintKind.Message)]
+    [InlineData("serilog-custom.log", FingerprintKind.Message)]
     public void The_warning_is_grouped_by_template_where_the_format_keeps_it(string file, FingerprintKind kind)
     {
         var warning = Analyze(file).Grouping.Groups.Single(g => g.Example.Exception is null);

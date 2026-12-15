@@ -30,8 +30,56 @@ public class GroupingTests
     [InlineData("Ids [\"a\",\"b\"] were skipped", "Ids {json} were skipped")]
     [InlineData("Http2 connection to IX_Users_Email2 reset", "Http2 connection to IX_Users_Email2 reset")]
     [InlineData("Order {OrderId} has [3] items", "Order {OrderId} has [{n}] items")]
+    [InlineData("PayPal returned 404 for order 7", "PayPal returned 404 for order {n}")]
+    [InlineData("Response status code does not indicate success: 503 (Service Unavailable).", "Response status code does not indicate success: 503 (Service Unavailable).")]
+    [InlineData("Upstream answered HTTP/1.1 500", "Upstream answered HTTP/{n} 500")]
+    [InlineData("Order 404 was returned 3 times", "Order {n} was returned {n} times")]
     public void Messages_lose_their_values(string message, string expected) =>
         Assert.Equal(expected, MessageNormalizer.Normalize(message));
+
+    [Fact]
+    public void Failed_calls_with_different_http_statuses_are_different_problems()
+    {
+        string[] Failure(string status) =>
+        [
+            "fail: Plantitask.Infrastructure.Services.PayPalService[0]",
+            "      Capturing the order failed",
+            $"      System.Net.Http.HttpRequestException: Response status code does not indicate success: {status}.",
+            "         at System.Net.Http.HttpResponseMessage.EnsureSuccessStatusCode()",
+            @"         at Plantitask.Infrastructure.Services.PayPalService.CaptureAsync(String orderId) in C:\src\PayPalService.cs:line 350",
+        ];
+
+        var result = Group([.. Failure("404 (Not Found)"), .. Failure("500 (Internal Server Error)"), .. Failure("404 (Not Found)")]);
+
+        Assert.Equal(2, result.Groups.Count);
+        Assert.Equal("HTTP status 404 (Not Found) from a call to another service.", Assert.Single(result.Groups[0].Facts));
+        Assert.Equal(2, result.Groups[0].Count);
+    }
+
+    [Fact]
+    public void The_fallback_reads_failures_logged_without_an_exception_from_their_level_word()
+    {
+        string[] lines =
+        [
+            "2026-12-15 10:00:01 | Information | Retrying after error in the sync job",
+            "2026-12-15 10:00:02 | Error | PayPal create order failed: {\"name\":\"INVALID_REQUEST\"}",
+            "2026-12-15 10:00:03 | Warning | Settings could not be loaded",
+            "System.IO.FileNotFoundException: Could not find file 'a.json'.",
+            "   at Plantitask.Settings.Reader.Read()",
+            "2026-12-15 10:00:04 | Debug | " + new string('x', 50) + " Error later in the line",
+            "2026-12-15 10:00:05 | Warning | Webhook signature verification failed",
+        ];
+
+        var events = new Core.Logs.LogReader().ReadLines(lines, "fallback").Events.ToList();
+
+        Assert.Collection(
+            events,
+            e => Assert.Equal((2, Core.Logs.LogSeverity.Error, (string?)null), (e.LineNumber, e.Level, e.Exception?.Type)),
+            e => Assert.Equal((4, Core.Logs.LogSeverity.Warning, "System.IO.FileNotFoundException"), (e.LineNumber, e.Level, e.Exception?.Type)),
+            e => Assert.Equal((7, Core.Logs.LogSeverity.Warning), (e.LineNumber, e.Level)));
+        Assert.EndsWith("Settings could not be loaded", events[1].Message, StringComparison.Ordinal); // the line before stays the message
+        Assert.Equal(["2026-12-15 10:00:01 | Information | Retrying after error in the sync job"], events[0].ContextBefore);
+    }
 
     [Fact]
     public void Information_without_an_exception_is_not_a_problem()

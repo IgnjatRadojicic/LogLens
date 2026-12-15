@@ -141,7 +141,10 @@ public class LogSampleTests
         var events = Read("serilog-custom.log");
 
         Assert.Equal(11, events.Count(e => e.Level == LogSeverity.Error));
-        Assert.Equal(5, events.Count(e => e.Level == LogSeverity.Warning));
+        // 5 Hangfire retries with an exception, and 4 "Customer lookup returned no rows" lines without one.
+        Assert.Equal(9, events.Count(e => e.Level == LogSeverity.Warning));
+        Assert.Equal(4, events.Count(e => e.Exception is null));
+        Assert.DoesNotContain(events, e => e.Level < LogSeverity.Warning);
         // The sample's time of day changes with every SampleGen run, so only the part after it is compared.
         Assert.Matches(@"^\d{2}:\d{2}:\d{2} ", events[0].Message);
         Assert.EndsWith(
