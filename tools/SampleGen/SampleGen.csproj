@@ -2,6 +2,8 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <!-- Stack traces show /src/SampleGen/... instead of this machine's path, so samples are the same everywhere. -->
+    <PathMap>$(MSBuildProjectDirectory)=/src/SampleGen</PathMap>
   </PropertyGroup>
 
   <ItemGroup>
