@@ -44,7 +44,10 @@ Write("ilogger-systemd.log", (path, scenario) => MelSampleLog.WriteFile(path, b 
 // Serilog: default file template, compact JSON (CLEF), and a custom template for LogLens's fallback parser.
 Write("serilog.log", (path, scenario) => SerilogSampleLog.WriteText(path, scenario));
 Write("serilog-compact.clef", (path, scenario) => SerilogSampleLog.WriteJson(path, new CompactJsonFormatter(), scenario));
-Write("serilog-custom.log", (path, scenario) => SerilogSampleLog.WriteText(path, scenario,
+// Serilog's console sink default template, written through the file sink so SampleGen needs no console package.
+Write("serilog-console.log", (path, scenario) => SerilogSampleLog.WriteText(path, scenario,
+    outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}"));
+Write("serilog-custom.log",(path, scenario) => SerilogSampleLog.WriteText(path, scenario,
     outputTemplate: "{Timestamp:HH:mm:ss} {Level} | {SourceContext} | {Message:lj}{NewLine}{Exception}"));
 
 // NLog: default layout.

@@ -22,6 +22,7 @@
     "ilogger-systemd.log",
     "serilog.log",
     "serilog-compact.clef",
+    "serilog-console.log",
     "serilog-custom.log",
     "nlog.log",
     "plain-exception.txt"

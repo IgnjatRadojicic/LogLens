@@ -1,0 +1,143 @@
+[17:23:33 INF] Application started. Press Ctrl+C to shut down.
+[17:23:33 INF] Hosting environment: Production
+[17:23:33 ERR] Settings could not be loaded, falling back to defaults
+System.InvalidOperationException: Failed to load settings from '/app/config/appsettings.Production.json'.
+ ---> System.IO.FileNotFoundException: Could not find file '/app/config/appsettings.Production.json'.
+File name: '/app/config/appsettings.Production.json'
+   at SampleApp.Configuration.SettingsLoader.ReadSettingsFile(String path) in /src/SampleGen/SampleApp/Configuration.cs:line 32
+   at SampleApp.Configuration.SettingsLoader.Load(String path) in /src/SampleGen/SampleApp/Configuration.cs:line 22
+   --- End of inner exception stack trace ---
+   at SampleApp.Configuration.SettingsLoader.Load(String path) in /src/SampleGen/SampleApp/Configuration.cs:line 26
+   at SampleApp.Configuration.SettingsLoader.LoadOrDefault(String path) in /src/SampleGen/SampleApp/Configuration.cs:line 9
+[17:23:33 INF] Request starting HTTP/1.1 GET /api/orders/1042/total
+[17:23:33 WRN] Customer lookup returned no rows for order 1042
+[17:23:33 ERR] Calculating the total for order 1042 failed
+System.NullReferenceException: Object reference not set to an instance of an object.
+   at SampleApp.Orders.OrderService.CalculateTotal(Order order) in /src/SampleGen/SampleApp/Orders.cs:line 10
+   at SampleApp.Orders.OrdersController.GetTotal(Order order) in /src/SampleGen/SampleApp/Orders.cs:line 27
+[17:23:33 INF] Request starting HTTP/1.1 GET /api/orders/1043/total
+[17:23:33 INF] Order 1043 total is 108.4500
+[17:23:33 INF] Request starting HTTP/1.1 GET /api/orders/1050/total
+[17:23:33 WRN] Customer lookup returned no rows for order 1050
+[17:23:33 ERR] Calculating the total for order 1050 failed
+System.NullReferenceException: Object reference not set to an instance of an object.
+   at SampleApp.Orders.OrderService.CalculateTotal(Order order) in /src/SampleGen/SampleApp/Orders.cs:line 10
+   at SampleApp.Orders.OrdersController.GetTotal(Order order) in /src/SampleGen/SampleApp/Orders.cs:line 27
+[17:23:33 INF] Request starting HTTP/1.1 GET /api/orders/1051/total
+[17:23:33 INF] Order 1051 total is 108.4500
+[17:23:33 INF] Request starting HTTP/1.1 GET /api/orders/1077/total
+[17:23:33 WRN] Customer lookup returned no rows for order 1077
+[17:23:33 ERR] Calculating the total for order 1077 failed
+System.NullReferenceException: Object reference not set to an instance of an object.
+   at SampleApp.Orders.OrderService.CalculateTotal(Order order) in /src/SampleGen/SampleApp/Orders.cs:line 10
+   at SampleApp.Orders.OrdersController.GetTotal(Order order) in /src/SampleGen/SampleApp/Orders.cs:line 27
+[17:23:33 INF] Request starting HTTP/1.1 GET /api/orders/1093/total
+[17:23:33 WRN] Customer lookup returned no rows for order 1093
+[17:23:33 ERR] Calculating the total for order 1093 failed
+System.NullReferenceException: Object reference not set to an instance of an object.
+   at SampleApp.Orders.OrderService.CalculateTotal(Order order) in /src/SampleGen/SampleApp/Orders.cs:line 10
+   at SampleApp.Orders.OrdersController.GetTotal(Order order) in /src/SampleGen/SampleApp/Orders.cs:line 27
+[17:23:33 INF] Request starting HTTP/1.1 POST /api/checkout/1043
+[17:23:33 ERR] Payment capture failed for order 1043
+System.Net.Http.HttpRequestException: Response status code does not indicate success: 422 (Unprocessable Entity).
+   at System.Net.Http.HttpResponseMessage.EnsureSuccessStatusCode()
+   at SampleApp.Payments.PaymentClient.CaptureAsync(Int32 orderId) in /src/SampleGen/SampleApp/Payments.cs:line 12
+   at SampleApp.Payments.CheckoutService.SubmitAsync(Int32 orderId) in /src/SampleGen/SampleApp/Payments.cs:line 22
+   at SampleApp.Payments.CheckoutController.Submit(Int32 orderId) in /src/SampleGen/SampleApp/Payments.cs:line 33
+[17:23:33 INF] Request starting HTTP/1.1 POST /api/checkout/1051
+[17:23:33 ERR] Payment capture failed for order 1051
+System.Net.Http.HttpRequestException: Response status code does not indicate success: 422 (Unprocessable Entity).
+   at System.Net.Http.HttpResponseMessage.EnsureSuccessStatusCode()
+   at SampleApp.Payments.PaymentClient.CaptureAsync(Int32 orderId) in /src/SampleGen/SampleApp/Payments.cs:line 12
+   at SampleApp.Payments.CheckoutService.SubmitAsync(Int32 orderId) in /src/SampleGen/SampleApp/Payments.cs:line 22
+   at SampleApp.Payments.CheckoutController.Submit(Int32 orderId) in /src/SampleGen/SampleApp/Payments.cs:line 33
+[17:23:33 INF] Request starting HTTP/1.1 POST /api/auth/register
+[17:23:33 ERR] Registering user ana@example.com failed
+Microsoft.EntityFrameworkCore.DbUpdateException: An error occurred while saving the entity changes. See the inner exception for details.
+ ---> Npgsql.PostgresException (0x80004005): 23505: duplicate key value violates unique constraint "IX_Users_Email"
+
+DETAIL: Key ("Email")=(ana@example.com) already exists.
+   at SampleApp.Users.UserRepository.ExecuteInsert(String email) in /src/SampleGen/SampleApp/Users.cs:line 22
+   at SampleApp.Users.UserRepository.Add(String email) in /src/SampleGen/SampleApp/Users.cs:line 13
+  Exception data:
+    Severity: ERROR
+    SqlState: 23505
+    MessageText: duplicate key value violates unique constraint "IX_Users_Email"
+    Detail: Key ("Email")=(ana@example.com) already exists.
+    SchemaName: public
+    TableName: Users
+    ConstraintName: IX_Users_Email
+   --- End of inner exception stack trace ---
+   at SampleApp.Users.UserRepository.Add(String email) in /src/SampleGen/SampleApp/Users.cs:line 17
+   at SampleApp.Users.AuthController.Register(String email) in /src/SampleGen/SampleApp/Users.cs:line 40
+[17:23:33 INF] Request starting HTTP/1.1 POST /api/auth/register
+[17:23:33 ERR] Registering user marko@example.com failed
+Microsoft.EntityFrameworkCore.DbUpdateException: An error occurred while saving the entity changes. See the inner exception for details.
+ ---> Npgsql.PostgresException (0x80004005): 23505: duplicate key value violates unique constraint "IX_Users_Email"
+
+DETAIL: Key ("Email")=(marko@example.com) already exists.
+   at SampleApp.Users.UserRepository.ExecuteInsert(String email) in /src/SampleGen/SampleApp/Users.cs:line 22
+   at SampleApp.Users.UserRepository.Add(String email) in /src/SampleGen/SampleApp/Users.cs:line 13
+  Exception data:
+    Severity: ERROR
+    SqlState: 23505
+    MessageText: duplicate key value violates unique constraint "IX_Users_Email"
+    Detail: Key ("Email")=(marko@example.com) already exists.
+    SchemaName: public
+    TableName: Users
+    ConstraintName: IX_Users_Email
+   --- End of inner exception stack trace ---
+   at SampleApp.Users.UserRepository.Add(String email) in /src/SampleGen/SampleApp/Users.cs:line 17
+   at SampleApp.Users.AuthController.Register(String email) in /src/SampleGen/SampleApp/Users.cs:line 40
+[17:23:33 INF] Building the monthly report
+[17:23:33 ERR] Monthly report failed
+System.AggregateException: One or more errors occurred. (The operation has timed out while reading sales from the warehouse API.) (Refund row 17 has an unknown currency 'XYZ'.)
+ ---> System.TimeoutException: The operation has timed out while reading sales from the warehouse API.
+   at SampleApp.Reports.ReportBuilder.LoadSales() in /src/SampleGen/SampleApp/Reports.cs:line 14
+   at System.Threading.ExecutionContext.RunFromThreadPoolDispatchLoop(Thread threadPoolThread, ExecutionContext executionContext, ContextCallback callback, Object state)
+--- End of stack trace from previous location ---
+   at System.Threading.ExecutionContext.RunFromThreadPoolDispatchLoop(Thread threadPoolThread, ExecutionContext executionContext, ContextCallback callback, Object state)
+   at System.Threading.Tasks.Task.ExecuteWithThreadLocal(Task& currentTaskSlot, Thread threadPoolThread)
+   --- End of inner exception stack trace ---
+   at System.Threading.Tasks.Task.WaitAllCore(ReadOnlySpan`1 tasks, Int32 millisecondsTimeout, CancellationToken cancellationToken)
+   at System.Threading.Tasks.Task.WaitAll(ReadOnlySpan`1 tasks)
+   at SampleApp.Reports.ReportBuilder.BuildMonthly() in /src/SampleGen/SampleApp/Reports.cs:line 10
+   at SampleApp.Reports.ReportsController.BuildMonthly() in /src/SampleGen/SampleApp/Reports.cs:line 27
+ ---> (Inner Exception #1) System.IO.InvalidDataException: Refund row 17 has an unknown currency 'XYZ'.
+   at SampleApp.Reports.ReportBuilder.LoadRefunds() in /src/SampleGen/SampleApp/Reports.cs:line 17
+   at System.Threading.ExecutionContext.RunFromThreadPoolDispatchLoop(Thread threadPoolThread, ExecutionContext executionContext, ContextCallback callback, Object state)
+--- End of stack trace from previous location ---
+   at System.Threading.ExecutionContext.RunFromThreadPoolDispatchLoop(Thread threadPoolThread, ExecutionContext executionContext, ContextCallback callback, Object state)
+   at System.Threading.Tasks.Task.ExecuteWithThreadLocal(Task& currentTaskSlot, Thread threadPoolThread)<---
+
+[17:23:33 WRN] Failed to process the job '42': an exception occurred. Retry attempt 1 of 3 will be performed in "00:00:31".
+System.Net.Mail.SmtpException: Mailbox unavailable. The server response was: 4.2.1 Try again later
+   at SampleApp.Jobs.DigestEmailJob.SendAsync(Int32 userId) in /src/SampleGen/SampleApp/Jobs.cs:line 10
+   at Hangfire.Server.CoreBackgroundJobPerformer.Perform(Func`1 job) in /src/SampleGen/SampleApp/Jobs.cs:line 21
+   at Hangfire.Server.Worker.TryPerform(Func`1 job) in /src/SampleGen/SampleApp/Jobs.cs:line 30
+[17:23:33 WRN] Failed to process the job '42': an exception occurred. Retry attempt 2 of 3 will be performed in "00:01:16".
+System.Net.Mail.SmtpException: Mailbox unavailable. The server response was: 4.2.1 Try again later
+   at SampleApp.Jobs.DigestEmailJob.SendAsync(Int32 userId) in /src/SampleGen/SampleApp/Jobs.cs:line 10
+   at Hangfire.Server.CoreBackgroundJobPerformer.Perform(Func`1 job) in /src/SampleGen/SampleApp/Jobs.cs:line 21
+   at Hangfire.Server.Worker.TryPerform(Func`1 job) in /src/SampleGen/SampleApp/Jobs.cs:line 30
+[17:23:33 WRN] Failed to process the job '42': an exception occurred. Retry attempt 3 of 3 will be performed in "00:02:31".
+System.Net.Mail.SmtpException: Mailbox unavailable. The server response was: 4.2.1 Try again later
+   at SampleApp.Jobs.DigestEmailJob.SendAsync(Int32 userId) in /src/SampleGen/SampleApp/Jobs.cs:line 10
+   at Hangfire.Server.CoreBackgroundJobPerformer.Perform(Func`1 job) in /src/SampleGen/SampleApp/Jobs.cs:line 21
+   at Hangfire.Server.Worker.TryPerform(Func`1 job) in /src/SampleGen/SampleApp/Jobs.cs:line 30
+[17:23:33 ERR] Failed to process the job '42': an exception occurred. Job was automatically deleted because the retry attempt count exceeded 3.
+System.Net.Mail.SmtpException: Mailbox unavailable. The server response was: 4.2.1 Try again later
+   at SampleApp.Jobs.DigestEmailJob.SendAsync(Int32 userId) in /src/SampleGen/SampleApp/Jobs.cs:line 10
+   at Hangfire.Server.CoreBackgroundJobPerformer.Perform(Func`1 job) in /src/SampleGen/SampleApp/Jobs.cs:line 21
+   at Hangfire.Server.Worker.TryPerform(Func`1 job) in /src/SampleGen/SampleApp/Jobs.cs:line 30
+[17:23:33 WRN] Failed to process the job '57': an exception occurred. Retry attempt 1 of 3 will be performed in "00:00:31".
+System.Net.Mail.SmtpException: Mailbox unavailable. The server response was: 4.2.1 Try again later
+   at SampleApp.Jobs.DigestEmailJob.SendAsync(Int32 userId) in /src/SampleGen/SampleApp/Jobs.cs:line 10
+   at Hangfire.Server.CoreBackgroundJobPerformer.Perform(Func`1 job) in /src/SampleGen/SampleApp/Jobs.cs:line 21
+   at Hangfire.Server.Worker.TryPerform(Func`1 job) in /src/SampleGen/SampleApp/Jobs.cs:line 30
+[17:23:33 WRN] Failed to process the job '57': an exception occurred. Retry attempt 2 of 3 will be performed in "00:01:16".
+System.Net.Mail.SmtpException: Mailbox unavailable. The server response was: 4.2.1 Try again later
+   at SampleApp.Jobs.DigestEmailJob.SendAsync(Int32 userId) in /src/SampleGen/SampleApp/Jobs.cs:line 10
+   at Hangfire.Server.CoreBackgroundJobPerformer.Perform(Func`1 job) in /src/SampleGen/SampleApp/Jobs.cs:line 21
+   at Hangfire.Server.Worker.TryPerform(Func`1 job) in /src/SampleGen/SampleApp/Jobs.cs:line 30
+[17:23:33 INF] Application is shutting down...
