@@ -12,6 +12,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The generated samples (tools/SampleGen) are copied next to the tests as samples/... -->
+    <None Include="..\samples\**\*" Exclude="..\samples\.gitkeep" LinkBase="samples" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\LogLens.Core\LogLens.Core.csproj" />
     <ProjectReference Include="..\..\src\LogLens.AI\LogLens.AI.csproj" />
   </ItemGroup>
