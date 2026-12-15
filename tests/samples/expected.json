@@ -1,0 +1,28 @@
+{
+  "events": 36,
+  "eventsWithException": 16,
+  "byLevel": {
+    "Information": 16,
+    "Error": 11,
+    "Warning": 9
+  },
+  "byExceptionType": {
+    "System.InvalidOperationException": 1,
+    "System.NullReferenceException": 4,
+    "System.Net.Http.HttpRequestException": 2,
+    "Microsoft.EntityFrameworkCore.DbUpdateException": 2,
+    "System.AggregateException": 1,
+    "System.Net.Mail.SmtpException": 6
+  },
+  "distinctProblems": 6,
+  "files": [
+    "ilogger-simple.log",
+    "ilogger-json.log",
+    "ilogger-systemd.log",
+    "serilog.log",
+    "serilog-compact.clef",
+    "serilog-custom.log",
+    "nlog.log",
+    "plain-exception.txt"
+  ]
+}

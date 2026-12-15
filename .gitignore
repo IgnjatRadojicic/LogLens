@@ -480,3 +480,6 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# LogLens: the sample logs are test fixtures
+!tests/samples/*.log
