@@ -19,6 +19,7 @@ public class LogSampleTests
         { "ilogger-json.log", "ilogger-json" },
         { "ilogger-systemd.log", "ilogger-systemd" },
         { "serilog.log", "serilog-text" },
+        { "serilog-console.log", "serilog-console" },
         { "serilog-compact.clef", "serilog-compact-json" },
         { "nlog.log", "nlog" },
         { "serilog-custom.log", "fallback" },
@@ -86,7 +87,7 @@ public class LogSampleTests
         var reference = Read("ilogger-simple.log").Select(e => e.Message);
 
         // Serilog's text output quotes non-string values such as a TimeSpan ("00:00:31"); the other loggers do not.
-        var messages = Read(file).Select(e => file == "serilog.log"
+        var messages = Read(file).Select(e => file is "serilog.log" or "serilog-console.log"
             ? System.Text.RegularExpressions.Regex.Replace(e.Message, "\"(\\d{2}:\\d{2}:\\d{2})\"", "$1")
             : e.Message);
 
@@ -99,6 +100,7 @@ public class LogSampleTests
     [InlineData("ilogger-json.log", false)]
     [InlineData("ilogger-systemd.log", false)]
     [InlineData("serilog.log", true)]
+    [InlineData("serilog-console.log", false)] // time of day only, no date
     [InlineData("serilog-compact.clef", true)]
     [InlineData("nlog.log", true)]
     public void Timestamps_are_read_when_the_format_has_them(string file, bool hasTimestamps)
@@ -117,6 +119,7 @@ public class LogSampleTests
     [InlineData("ilogger-json.log", "SampleApp.Configuration.SettingsLoader")]
     [InlineData("ilogger-systemd.log", "SampleApp.Configuration.SettingsLoader")]
     [InlineData("serilog.log", null)]
+    [InlineData("serilog-console.log", null)]
     [InlineData("serilog-compact.clef", "SampleApp.Configuration.SettingsLoader")]
     [InlineData("nlog.log", "SampleApp.Configuration.SettingsLoader")]
     public void Category_is_read_when_the_format_has_one(string file, string? category) =>
