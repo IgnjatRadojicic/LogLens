@@ -89,13 +89,13 @@ internal class ModelSettings : CommandSettings
             return new MockModelHost();
         }
 
-        var settings = FoundryLocalSettings.FromEnvironment();
+        var settings = FoundryLocalSettings.FromEnvironment() with { AllowCpu = Cpu };
         if (!string.IsNullOrWhiteSpace(Model))
         {
             settings = settings with { RequestedVariantId = Model.Trim() };
         }
 
-        return new FoundryModelHost(settings, Cpu);
+        return new FoundryModelHost(settings);
     }
 }
 

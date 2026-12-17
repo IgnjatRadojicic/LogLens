@@ -23,12 +23,11 @@ internal interface IModelSession : IAsyncDisposable
 internal sealed class ModelUnavailableException(string message) : Exception(message);
 
 /// <summary>Foundry Local, through <see cref="FoundryLocalBackend"/>.</summary>
-/// <param name="settings">Model and folders; <c>--model</c> is already in <see cref="FoundryLocalSettings.RequestedVariantId"/>.</param>
-/// <param name="allowCpu">
-/// False: a CPU variant is refused unless it was asked for by name, because it is too slow for a report (minutes per
-/// group). The chooser does not know about this opt-in yet, so the check is made after loading.
+/// <param name="settings">
+/// Model and folders; <c>--model</c> is already in <see cref="FoundryLocalSettings.RequestedVariantId"/> and
+/// <c>--cpu</c> in <see cref="FoundryLocalSettings.AllowCpu"/>, so the chooser skips a CPU variant before loading it.
 /// </param>
-internal sealed class FoundryModelHost(FoundryLocalSettings settings, bool allowCpu) : IModelHost
+internal sealed class FoundryModelHost(FoundryLocalSettings settings) : IModelHost
 {
     public async Task<IModelSession> StartAsync(IProgress<BackendProgress> progress, CancellationToken cancellationToken)
     {
@@ -44,14 +43,6 @@ internal sealed class FoundryModelHost(FoundryLocalSettings settings, bool allow
         catch (Exception e) when (e is not OperationCanceledException)
         {
             throw new ModelUnavailableException($"Foundry Local could not be started: {e.Message}");
-        }
-
-        var askedFor = settings.RequestedVariantId is { } id && string.Equals(id, backend.Variant.Id, StringComparison.OrdinalIgnoreCase);
-        if (backend.Variant.Device == ComputeDevice.Cpu && !allowCpu && !askedFor)
-        {
-            await backend.DisposeAsync();
-            throw new ModelUnavailableException(
-                $"Only the CPU variant {backend.Variant.Id} could be loaded, which takes minutes per group. Pass --cpu to use it anyway.");
         }
 
         return new Session(backend);

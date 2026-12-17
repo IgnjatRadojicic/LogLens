@@ -138,7 +138,8 @@ public sealed class FoundryLocalBackend : IAsyncDisposable
             settings.RequestedVariantId,
             remembered.LastWorkingId,
             remembered.CrashedIds,
-            NpuDetector.IsPresent());
+            NpuDetector.IsPresent(),
+            settings.AllowCpu);
 
         // On a later start in the same process, the host may have stopped since the first one (while explaining, or a
         // crash on an earlier start): then every call fails, and that must not be blamed on the first variant.
@@ -406,13 +407,15 @@ public sealed class FoundryLocalBackend : IAsyncDisposable
 /// <param name="ModelCacheDir">Where models are stored; null for the SDK's default.</param>
 /// <param name="MemoryPath">Where <see cref="VariantMemory"/> remembers working and crashed variants.</param>
 /// <param name="AppDataDir">Where Foundry Local keeps its own files (providers, logs); null for the SDK's default.</param>
+/// <param name="AllowCpu">Whether CPU variants are tried; the CLI sets it from <c>--cpu</c>. A requested one is tried either way.</param>
 public sealed record FoundryLocalSettings(
     string ModelAlias,
     string? RequestedVariantId,
     string? ModelCacheDir,
     string MemoryPath,
     string? AppDataDir,
-    string AppName = "LogLens")
+    string AppName = "LogLens",
+    bool AllowCpu = true)
 {
     public const string DefaultModelAlias = "phi-4-mini";
     public const string ModelEnvironmentVariable = "LOGLENS_MODEL";

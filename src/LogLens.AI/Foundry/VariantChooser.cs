@@ -11,7 +11,8 @@ namespace LogLens.AI.Foundry;
 /// this machine does not seem to offer its provider: the user may know better, and the load error will say why.</item>
 /// <item>Otherwise a variant is skipped when it needs a provider this machine does not offer (the CPU provider is
 /// built in and always offered), or when it runs on an NPU and this machine has none: a provider such as OpenVINO
-/// is offered on every Intel PC, but its NPU variant only fails after a 2 GB download.</item>
+/// is offered on every Intel PC, but its NPU variant only fails after a 2 GB download. A CPU variant is skipped
+/// too unless the caller allows it: it takes minutes per group, and skipping it here saves loading it for nothing.</item>
 /// <item>The rest are sorted: variants that crashed Foundry's host on this machine last (a crash can be
 /// temporary, e.g. another program held the GPU's memory, so they are still tried when nothing else works), the
 /// variant that loaded last time first (it is proven here), then by chip (NPU, GPU, CPU), then WebGPU before other
@@ -22,6 +23,9 @@ namespace LogLens.AI.Foundry;
 /// </remarks>
 public static class VariantChooser
 {
+    /// <summary>Why a CPU variant was skipped when CPU variants are not allowed.</summary>
+    public const string CpuNotAllowed = "runs on the CPU, which takes minutes per group; CPU variants are tried only with --cpu";
+
     /// <summary>GPU providers tried before any other GPU provider, best first.</summary>
     public static readonly IReadOnlyList<string> PreferredGpuProviders = ["WebGPUExecutionProvider"];
 
@@ -34,13 +38,15 @@ public static class VariantChooser
     /// <param name="lastWorkingId">The variant that loaded last time on this machine; null when none did yet.</param>
     /// <param name="crashedIds">Variants that crashed Foundry's host on this machine; tried last.</param>
     /// <param name="hasNpu">Whether this machine has an NPU (<see cref="NpuDetector"/>); NPU variants are skipped when not.</param>
+    /// <param name="allowCpu">Whether CPU variants may be tried (<c>--cpu</c>); a requested one is tried either way.</param>
     public static VariantPlan Plan(
         IEnumerable<VariantCandidate> variants,
         IEnumerable<string> offeredProviders,
         string? requestedId = null,
         string? lastWorkingId = null,
         IEnumerable<string>? crashedIds = null,
-        bool hasNpu = true)
+        bool hasNpu = true,
+        bool allowCpu = true)
     {
         var all = variants.ToList();
         var skipped = new List<SkippedVariant>();
@@ -63,6 +69,10 @@ public static class VariantChooser
             else if (variant.Device == ComputeDevice.Npu && !hasNpu)
             {
                 skipped.Add(new SkippedVariant(variant, "runs on an NPU, and Windows reports none on this machine"));
+            }
+            else if (variant.Device == ComputeDevice.Cpu && !allowCpu)
+            {
+                skipped.Add(new SkippedVariant(variant, CpuNotAllowed));
             }
             else
             {
