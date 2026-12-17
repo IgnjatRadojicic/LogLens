@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Fluent UI System Icons (MIT, github.com/microsoft/fluentui-system-icons), shipped as two fonts.
+    Codes come from Assets/Fonts/FluentSystemIcons-*.json ("ic_fluent_<name>_16_<style>"); each font has its own codes,
+    so a Filled code only works with FluentFilled. Use the 16 px glyphs at FontSize 16, as Visual Studio's icons are.
+    Filled: status icons and the selected item. Regular: everything else.
+-->
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <FontFamily x:Key="FluentRegular">ms-appx:///Assets/Fonts/FluentSystemIcons-Regular.ttf#FluentSystemIcons-Regular</FontFamily>
+    <FontFamily x:Key="FluentFilled">ms-appx:///Assets/Fonts/FluentSystemIcons-Filled.ttf#FluentSystemIcons-Filled</FontFamily>
+
+    <!-- Commands (Regular) -->
+    <x:String x:Key="IconOpen">&#xF42D;</x:String>          <!-- folder_open -->
+    <x:String x:Key="IconPaste">&#xE35A;</x:String>         <!-- clipboard_paste -->
+    <x:String x:Key="IconCopy">&#xF32A;</x:String>          <!-- copy -->
+    <x:String x:Key="IconSearch">&#xEA7C;</x:String>        <!-- search -->
+    <x:String x:Key="IconClose">&#xF368;</x:String>         <!-- dismiss -->
+    <x:String x:Key="IconLog">&#xEEED;</x:String>           <!-- document_text -->
+    <x:String x:Key="IconSettings">&#xF6A8;</x:String>
+    <x:String x:Key="IconChevronDown">&#xF2A2;</x:String>   <!-- chevron_down -->
+
+    <!-- Commands (Filled): coloured like Visual Studio's Start and Stop -->
+    <x:String x:Key="IconExplainAll">&#xE9A2;</x:String>    <!-- play -->
+    <x:String x:Key="IconStop">&#xF741;</x:String>          <!-- stop -->
+
+    <!-- Status (Filled) -->
+    <x:String x:Key="IconStatusError">&#xF3EF;</x:String>   <!-- error_circle -->
+    <x:String x:Key="IconStatusWarning">&#xF880;</x:String> <!-- warning -->
+    <x:String x:Key="IconStatusInfo">&#xF4A9;</x:String>    <!-- info -->
+    <x:String x:Key="IconStatusDone">&#xF297;</x:String>    <!-- checkmark_circle -->
+
+    <!-- Explanation state (Regular) -->
+    <x:String x:Key="IconWaiting">&#xF2DC;</x:String>       <!-- clock -->
+
+    <!-- Categories (Regular): the model's eight categories -->
+    <x:String x:Key="IconCategoryDatabase">&#xF0D7;</x:String>        <!-- database -->
+    <x:String x:Key="IconCategoryExternalService">&#xE382;</x:String> <!-- cloud -->
+    <x:String x:Key="IconCategoryConfiguration">&#xF6A8;</x:String>   <!-- settings -->
+    <x:String x:Key="IconCategoryCodeBug">&#xE205;</x:String>         <!-- bug -->
+    <x:String x:Key="IconCategoryValidation">&#xEFAD;</x:String>      <!-- task_list_square_ltr -->
+    <x:String x:Key="IconCategoryAuth">&#xE78E;</x:String>            <!-- lock_closed -->
+    <x:String x:Key="IconCategoryInfrastructure">&#xF1DC;</x:String>  <!-- server -->
+    <x:String x:Key="IconCategoryOther">&#xE643;</x:String>           <!-- folder -->
+
+</ResourceDictionary>

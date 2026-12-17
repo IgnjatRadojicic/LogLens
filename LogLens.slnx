@@ -1,6 +1,9 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/LogLens.AI.Windows/LogLens.AI.Windows.csproj" />
+    <Project Path="src/LogLens.App/LogLens.App.csproj">
+      <Platform Project="x64" />
+    </Project>
     <Project Path="src/LogLens.AI/LogLens.AI.csproj" />
     <Project Path="src/LogLens.Cli/LogLens.Cli.csproj" />
     <Project Path="src/LogLens.Core/LogLens.Core.csproj" />

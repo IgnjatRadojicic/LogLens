@@ -1,0 +1,326 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Visual Studio 2026's frame pieces, drawn with our own small templates instead of WinUI's stock control chrome:
+    flat, 1 px lines, 4 px corners, 12 px text. Colours come from Themes/VsDark.xaml.
+-->
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="ms-appx:///Themes/VsDark.xaml" />
+        <ResourceDictionary Source="ms-appx:///Themes/Menus.xaml" />
+        <ResourceDictionary Source="ms-appx:///Themes/Icons.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <!-- Status bar: Visual Studio 2022's colours for no solution / ready / debugging. -->
+    <SolidColorBrush x:Key="StatusBarNoLogBrush" Color="#68217A" />
+    <SolidColorBrush x:Key="StatusBarReadyBrush" Color="#007ACC" />
+    <SolidColorBrush x:Key="StatusBarBusyBrush" Color="#CA5100" />
+    <SolidColorBrush x:Key="StatusBarForegroundBrush" Color="#FFFFFF" />
+
+    <!-- Default text: 12 px Segoe UI in Visual Studio's grey. -->
+    <Style TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{StaticResource VsTextBrush}" />
+    </Style>
+
+    <!-- 16 px icon from the Regular font; set Glyph, and FontFamily to FluentFilled for status icons. -->
+    <Style x:Key="ShellIconStyle" TargetType="FontIcon">
+        <Setter Property="FontFamily" Value="{StaticResource FluentRegular}" />
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="Foreground" Value="{StaticResource VsTextBrush}" />
+    </Style>
+
+    <!-- Flat button: nothing until hovered, then a grey square. Toolbars, captions, the start page. -->
+    <Style x:Key="FlatButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{StaticResource VsTextBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="4" />
+        <Setter Property="MinHeight" Value="24" />
+        <Setter Property="MinWidth" Value="24" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="UseSystemFocusVisuals" Value="True" />
+        <Setter Property="FocusVisualMargin" Value="-1" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Root" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}"
+                            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                        <ContentPresenter x:Name="Content" Padding="{TemplateBinding Padding}"
+                                          Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                          Foreground="{TemplateBinding Foreground}" />
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="{StaticResource VsHoverBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="{StaticResource VsPressedBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Opacity" Value="0.4" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Bordered flat button: the toolbar's dropdowns (Visual Studio's Debug / Any CPU fields) and the start page's actions. -->
+    <Style x:Key="FieldButtonStyle" TargetType="Button" BasedOn="{StaticResource FlatButtonStyle}">
+        <Setter Property="Background" Value="{StaticResource VsFieldBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource VsInputBrush}" />
+        <Setter Property="Padding" Value="8,0,6,0" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+    </Style>
+
+    <!-- Flat toggle: grey square with an accent line underneath while on. -->
+    <Style x:Key="FlatToggleButtonStyle" TargetType="ToggleButton">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{StaticResource VsTextBrush}" />
+        <Setter Property="Padding" Value="6,0" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="UseSystemFocusVisuals" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Grid x:Name="Root" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
+                        <ContentPresenter x:Name="Content" Padding="{TemplateBinding Padding}"
+                                          Content="{TemplateBinding Content}" VerticalAlignment="Center"
+                                          Foreground="{TemplateBinding Foreground}" />
+                        <Border x:Name="OnLine" Height="2" Margin="5,0" VerticalAlignment="Bottom" CornerRadius="1" Background="{StaticResource VsAccentBrush}" Opacity="0" />
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="{StaticResource VsHoverBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="{StaticResource VsPressedBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Opacity" Value="0.4" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Checked">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="{StaticResource VsInputBrush}" />
+                                        <Setter Target="OnLine.Opacity" Value="1" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="CheckedPointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="{StaticResource VsHoverBrush}" />
+                                        <Setter Target="OnLine.Opacity" Value="1" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="CheckedPressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="{StaticResource VsPressedBrush}" />
+                                        <Setter Target="OnLine.Opacity" Value="1" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="CheckedDisabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Opacity" Value="0.4" />
+                                        <Setter Target="OnLine.Opacity" Value="1" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- The toolbar is a recessed band in Visual Studio 2026: #262626 with a near-black 1 px edge, 4 px corners. -->
+    <Style x:Key="ToolbarBandStyle" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource VsTabRowBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource VsToolbarEdgeBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="4,0" />
+        <Setter Property="Height" Value="30" />
+    </Style>
+
+    <Style x:Key="ToolbarSeparatorStyle" TargetType="Border">
+        <Setter Property="Width" Value="1" />
+        <Setter Property="Height" Value="16" />
+        <Setter Property="Margin" Value="6,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Background" Value="{StaticResource VsMenuSeparatorBrush}" />
+    </Style>
+
+    <!-- A tool window or the document well: 1 px border that turns accent while it has focus (MainWindow sets it). -->
+    <Style x:Key="PaneStyle" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource VsToolWindowBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource VsBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="4" />
+    </Style>
+
+    <!-- Tool window caption: 24 px, title left, small buttons right. -->
+    <Style x:Key="ToolWindowTitleStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="8,0" />
+        <Setter Property="Foreground" Value="{StaticResource VsTextBrush}" />
+    </Style>
+
+    <Style x:Key="CaptionButtonStyle" TargetType="Button" BasedOn="{StaticResource FlatButtonStyle}">
+        <Setter Property="Padding" Value="3" />
+        <Setter Property="MinHeight" Value="20" />
+        <Setter Property="MinWidth" Value="20" />
+        <Setter Property="Margin" Value="0,0,2,0" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style x:Key="CaptionIconStyle" TargetType="FontIcon" BasedOn="{StaticResource ShellIconStyle}">
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+
+    <!-- Empty-state text inside a tool window. -->
+    <Style x:Key="PlaceholderTextStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Margin" Value="10,8" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Foreground" Value="{StaticResource VsTextDimBrush}" />
+    </Style>
+
+    <!-- The tabs under the bottom tool windows: plain text, accent line on top when selected. -->
+    <Style x:Key="ToolTabStyle" TargetType="RadioButton">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Padding" Value="10,3,10,4" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Foreground" Value="{StaticResource VsTextDimBrush}" />
+        <Setter Property="UseSystemFocusVisuals" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Grid x:Name="Root" Background="Transparent">
+                        <Border x:Name="SelectedLine" Height="1" VerticalAlignment="Top"
+                                Background="{StaticResource VsAccentBrush}" Opacity="0" />
+                        <ContentPresenter x:Name="Content" Padding="{TemplateBinding Padding}"
+                                          Content="{TemplateBinding Content}"
+                                          Foreground="{TemplateBinding Foreground}" />
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="{StaticResource VsHoverBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="{StaticResource VsPressedBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="Content.Foreground" Value="{StaticResource VsTextDisabledBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="CheckStates">
+                                <VisualState x:Name="Checked">
+                                    <VisualState.Setters>
+                                        <Setter Target="SelectedLine.Opacity" Value="1" />
+                                        <Setter Target="Root.Background" Value="{StaticResource VsToolWindowBrush}" />
+                                        <Setter Target="Content.Foreground" Value="{StaticResource VsTextBrightBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Unchecked" />
+                                <VisualState x:Name="Indeterminate" />
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Compact list rows, as in Visual Studio's tool windows. -->
+    <Style x:Key="CompactListItemStyle" TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+        <Setter Property="MinHeight" Value="20" />
+        <Setter Property="Padding" Value="8,0,8,0" />
+        <Setter Property="Margin" Value="2,0,2,0" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+
+    <!-- Log lines: no gaps, no rounding, a full-width selection. -->
+    <Style x:Key="LogLineItemStyle" TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+        <Setter Property="MinHeight" Value="18" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+
+    <FontFamily x:Key="CodeFont">Cascadia Mono, Consolas</FontFamily>
+
+    <Style x:Key="CodeTextStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource CodeFont}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{StaticResource VsTextBrush}" />
+        <Setter Property="TextWrapping" Value="NoWrap" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- Group document: section headings and body text. -->
+    <Style x:Key="SectionHeadingStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource VsTextBrightBrush}" />
+        <Setter Property="Margin" Value="0,18,0,4" />
+    </Style>
+
+    <Style x:Key="BodyTextStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="LineHeight" Value="20" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="IsTextSelectionEnabled" Value="True" />
+        <Setter Property="Foreground" Value="{StaticResource VsTextBrush}" />
+    </Style>
+
+    <Style x:Key="DimTextStyle" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{StaticResource VsTextDimBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- Column header row of a tool window list (Call Stack: Name, Location). -->
+    <Style x:Key="ColumnHeaderStyle" TargetType="Grid">
+        <Setter Property="Height" Value="22" />
+        <Setter Property="Padding" Value="10,0,10,0" />
+        <Setter Property="ColumnSpacing" Value="8" />
+        <Setter Property="BorderBrush" Value="{StaticResource VsBorderBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+    </Style>
+</ResourceDictionary>

@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Visual Studio 2026's dark theme, sampled from a screenshot of VS 18 (2026-12-17). Dark only for now: the light
+    palette needs its own sample. Also overrides WinUI's own control resources (corners, sizes, brushes) so the stock
+    controls lose their rounded, roomy Windows 11 look.
+-->
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Palette -->
+    <Color x:Key="VsChromeColor">#1C1C1C</Color>          <!-- title bar, toolbar, gaps between panes -->
+    <Color x:Key="VsToolWindowColor">#282828</Color>      <!-- tool window body and caption -->
+    <Color x:Key="VsDocumentColor">#1E1E1E</Color>        <!-- editor / document -->
+    <Color x:Key="VsTabRowColor">#262626</Color>          <!-- document tab row -->
+    <Color x:Key="VsSubBarColor">#2E2E2E</Color>          <!-- bars inside a document -->
+    <Color x:Key="VsBorderColor">#454545</Color>          <!-- pane borders -->
+    <Color x:Key="VsInputColor">#353535</Color>           <!-- search box, dropdowns, selected row -->
+    <Color x:Key="VsInputBorderColor">#373737</Color>
+    <Color x:Key="VsHoverColor">#3D3D3D</Color>
+    <Color x:Key="VsPressedColor">#464646</Color>
+    <Color x:Key="VsAccentColor">#9184EE</Color>          <!-- focus outline, selected bar, active tab -->
+    <Color x:Key="VsTextColor">#DADADA</Color>
+    <Color x:Key="VsTextBrightColor">#FFFFFF</Color>
+    <Color x:Key="VsTextDimColor">#9D9D9D</Color>
+    <Color x:Key="VsTextDisabledColor">#6D6D6D</Color>
+    <Color x:Key="VsInfoBarErrorColor">#442726</Color>
+
+    <SolidColorBrush x:Key="VsChromeBrush" Color="{StaticResource VsChromeColor}" />
+    <SolidColorBrush x:Key="VsToolWindowBrush" Color="{StaticResource VsToolWindowColor}" />
+    <SolidColorBrush x:Key="VsDocumentBrush" Color="{StaticResource VsDocumentColor}" />
+    <SolidColorBrush x:Key="VsTabRowBrush" Color="{StaticResource VsTabRowColor}" />
+    <SolidColorBrush x:Key="VsSubBarBrush" Color="{StaticResource VsSubBarColor}" />
+    <SolidColorBrush x:Key="VsBorderBrush" Color="{StaticResource VsBorderColor}" />
+    <SolidColorBrush x:Key="VsInputBrush" Color="{StaticResource VsInputColor}" />
+    <SolidColorBrush x:Key="VsInputBorderBrush" Color="{StaticResource VsInputBorderColor}" />
+    <SolidColorBrush x:Key="VsHoverBrush" Color="{StaticResource VsHoverColor}" />
+    <SolidColorBrush x:Key="VsPressedBrush" Color="{StaticResource VsPressedColor}" />
+    <SolidColorBrush x:Key="VsAccentBrush" Color="{StaticResource VsAccentColor}" />
+    <SolidColorBrush x:Key="VsTextBrush" Color="{StaticResource VsTextColor}" />
+    <SolidColorBrush x:Key="VsTextBrightBrush" Color="{StaticResource VsTextBrightColor}" />
+    <SolidColorBrush x:Key="VsTextDimBrush" Color="{StaticResource VsTextDimColor}" />
+    <SolidColorBrush x:Key="VsTextDisabledBrush" Color="{StaticResource VsTextDisabledColor}" />
+    <SolidColorBrush x:Key="VsInfoBarErrorBrush" Color="{StaticResource VsInfoBarErrorColor}" />
+    <SolidColorBrush x:Key="VsFieldBrush" Color="#333333" />            <!-- toolbar dropdown fields -->
+    <SolidColorBrush x:Key="VsToolbarEdgeBrush" Color="#0E0E0E" />      <!-- toolbar band edge -->
+
+    <!-- Status icon colours, as Visual Studio draws them. -->
+    <SolidColorBrush x:Key="VsStatusErrorBrush" Color="#E05555" />
+    <SolidColorBrush x:Key="VsStatusWarningBrush" Color="#E0B33A" />
+    <SolidColorBrush x:Key="VsStatusInfoBrush" Color="#3794FF" />
+    <SolidColorBrush x:Key="VsStatusSuccessBrush" Color="#4EC273" />
+
+    <!-- WinUI overrides: Visual Studio 2026's 4 px corners (panes, fields, menus) and its 9 pt (12 px) text. -->
+    <CornerRadius x:Key="ControlCornerRadius">4</CornerRadius>
+    <CornerRadius x:Key="OverlayCornerRadius">4</CornerRadius>
+    <x:Double x:Key="ControlContentThemeFontSize">12</x:Double>
+    <x:Double x:Key="ContentControlFontSize">12</x:Double>
+
+    <!-- Text boxes: flat #353535 field, 1 px border, accent border when focused (no thick bottom line). -->
+    <x:Double x:Key="TextControlThemeMinHeight">22</x:Double>
+    <Thickness x:Key="TextControlThemePadding">6,2,6,2</Thickness>
+    <Thickness x:Key="TextControlBorderThemeThickness">1</Thickness>
+    <Thickness x:Key="TextControlBorderThemeThicknessFocused">1</Thickness>
+    <StaticResource x:Key="TextControlBackground" ResourceKey="VsInputBrush" />
+    <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="VsInputBrush" />
+    <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="VsInputBrush" />
+    <StaticResource x:Key="TextControlBorderBrush" ResourceKey="VsInputBorderBrush" />
+    <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="VsBorderBrush" />
+    <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="VsAccentBrush" />
+    <StaticResource x:Key="TextControlForeground" ResourceKey="VsTextBrush" />
+    <StaticResource x:Key="TextControlForegroundPointerOver" ResourceKey="VsTextBrush" />
+    <StaticResource x:Key="TextControlForegroundFocused" ResourceKey="VsTextBrightBrush" />
+    <StaticResource x:Key="TextControlPlaceholderForeground" ResourceKey="VsTextDimBrush" />
+    <StaticResource x:Key="TextControlPlaceholderForegroundPointerOver" ResourceKey="VsTextDimBrush" />
+    <StaticResource x:Key="TextControlPlaceholderForegroundFocused" ResourceKey="VsTextDimBrush" />
+
+    <!-- Menus, measured on Visual Studio 2026: 28 px bar, 24 px rows, #2C2C2C panel with a dark 1 px edge, the open
+         bar item in the panel's colour, #3D3D3D separators inset 5 px, icon column 16 px + 7 px. Themes/Menus.xaml
+         makes these keys reach every part of WinUI's menu templates. -->
+    <Color x:Key="VsMenuColor">#2C2C2C</Color>
+    <SolidColorBrush x:Key="VsMenuBrush" Color="{StaticResource VsMenuColor}" />
+    <SolidColorBrush x:Key="VsMenuEdgeBrush" Color="#141414" />
+    <SolidColorBrush x:Key="VsMenuSeparatorBrush" Color="#3D3D3D" />
+    <SolidColorBrush x:Key="VsMenuShortcutBrush" Color="#B4B4B4" />
+
+    <x:Double x:Key="MenuBarHeight">28</x:Double>
+    <Thickness x:Key="MenuBarItemButtonPadding">7,3,7,4</Thickness>
+    <Thickness x:Key="MenuBarItemMargin">0,2,0,1</Thickness>
+    <StaticResource x:Key="MenuBarBackground" ResourceKey="VsChromeBrush" />
+    <StaticResource x:Key="MenuBarItemBackground" ResourceKey="VsChromeBrush" />
+    <StaticResource x:Key="MenuBarItemBackgroundPointerOver" ResourceKey="VsHoverBrush" />
+    <StaticResource x:Key="MenuBarItemBackgroundPressed" ResourceKey="VsMenuBrush" />
+    <StaticResource x:Key="MenuBarItemBackgroundSelected" ResourceKey="VsMenuBrush" />
+    <StaticResource x:Key="MenuBarItemForeground" ResourceKey="VsTextBrightBrush" />
+
+    <StaticResource x:Key="MenuFlyoutPresenterBackground" ResourceKey="VsMenuBrush" />
+    <StaticResource x:Key="MenuFlyoutPresenterBorderBrush" ResourceKey="VsMenuEdgeBrush" />
+    <Thickness x:Key="MenuFlyoutPresenterThemePadding">0</Thickness>
+    <Thickness x:Key="MenuFlyoutScrollerMargin">0,2,0,2</Thickness>
+    <x:Double x:Key="FlyoutThemeMinWidth">220</x:Double>
+    <x:Double x:Key="MenuFlyoutThemeMinHeight">0</x:Double>
+
+    <Thickness x:Key="MenuFlyoutItemMargin">4,0,4,0</Thickness>
+    <Thickness x:Key="MenuFlyoutItemThemePadding">6,4,10,4</Thickness>
+    <Thickness x:Key="MenuFlyoutItemThemePaddingNarrow">6,4,10,4</Thickness>
+    <Thickness x:Key="MenuFlyoutItemPlaceholderThemeThickness">23,0,0,0</Thickness>
+    <Thickness x:Key="MenuFlyoutItemDoublePlaceholderThemeThickness">46,0,0,0</Thickness>
+    <Thickness x:Key="MenuFlyoutSeparatorThemePadding">5,2,5,2</Thickness>
+    <StaticResource x:Key="MenuFlyoutSeparatorBackground" ResourceKey="VsMenuSeparatorBrush" />
+
+    <StaticResource x:Key="MenuFlyoutItemBackground" ResourceKey="VsMenuBrush" />
+    <StaticResource x:Key="MenuFlyoutItemBackgroundPointerOver" ResourceKey="VsHoverBrush" />
+    <StaticResource x:Key="MenuFlyoutItemBackgroundPressed" ResourceKey="VsPressedBrush" />
+    <StaticResource x:Key="MenuFlyoutSubItemBackground" ResourceKey="VsMenuBrush" />
+    <StaticResource x:Key="MenuFlyoutSubItemBackgroundPointerOver" ResourceKey="VsHoverBrush" />
+    <StaticResource x:Key="MenuFlyoutSubItemBackgroundPressed" ResourceKey="VsPressedBrush" />
+    <StaticResource x:Key="MenuFlyoutSubItemBackgroundSubMenuOpened" ResourceKey="VsHoverBrush" />
+    <StaticResource x:Key="ToggleMenuFlyoutItemBackground" ResourceKey="VsMenuBrush" />
+    <StaticResource x:Key="ToggleMenuFlyoutItemBackgroundPointerOver" ResourceKey="VsHoverBrush" />
+    <StaticResource x:Key="ToggleMenuFlyoutItemBackgroundPressed" ResourceKey="VsPressedBrush" />
+    <StaticResource x:Key="MenuFlyoutItemForeground" ResourceKey="VsTextBrightBrush" />
+    <StaticResource x:Key="MenuFlyoutItemForegroundPointerOver" ResourceKey="VsTextBrightBrush" />
+    <StaticResource x:Key="MenuFlyoutItemForegroundDisabled" ResourceKey="VsTextDisabledBrush" />
+    <StaticResource x:Key="MenuFlyoutSubItemForeground" ResourceKey="VsTextBrightBrush" />
+    <StaticResource x:Key="MenuFlyoutSubItemForegroundDisabled" ResourceKey="VsTextDisabledBrush" />
+    <StaticResource x:Key="ToggleMenuFlyoutItemForeground" ResourceKey="VsTextBrightBrush" />
+    <StaticResource x:Key="ToggleMenuFlyoutItemForegroundDisabled" ResourceKey="VsTextDisabledBrush" />
+    <StaticResource x:Key="MenuFlyoutItemKeyboardAcceleratorTextForeground" ResourceKey="VsMenuShortcutBrush" />
+    <StaticResource x:Key="MenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver" ResourceKey="VsMenuShortcutBrush" />
+    <StaticResource x:Key="ToggleMenuFlyoutItemKeyboardAcceleratorTextForeground" ResourceKey="VsMenuShortcutBrush" />
+
+    <!-- Tool tips -->
+    <StaticResource x:Key="ToolTipBackground" ResourceKey="VsToolWindowBrush" />
+    <StaticResource x:Key="ToolTipBorderBrush" ResourceKey="VsBorderBrush" />
+    <StaticResource x:Key="ToolTipForeground" ResourceKey="VsTextBrush" />
+
+    <!-- Lists and trees: 22 px rows, hover and selection greys, the accent bar on the selected row. -->
+    <x:Double x:Key="TreeViewItemMinHeight">22</x:Double>
+    <x:Double x:Key="TreeViewItemMultiSelectCheckBoxMinHeight">22</x:Double>
+    <x:Double x:Key="TreeViewItemContentHeight">20</x:Double>
+    <Thickness x:Key="TreeViewItemPresenterMargin">2,0,2,0</Thickness>
+    <Thickness x:Key="TreeViewItemPresenterPadding">0</Thickness>
+    <SolidColorBrush x:Key="VsSelectedBrush" Color="#3F3F3F" />
+    <SolidColorBrush x:Key="VsSelectedHoverBrush" Color="#474747" />
+    <StaticResource x:Key="TreeViewItemBackground" ResourceKey="SubtleFillColorTransparentBrush" />
+    <StaticResource x:Key="TreeViewItemBackgroundPointerOver" ResourceKey="VsHoverBrush" />
+    <StaticResource x:Key="TreeViewItemBackgroundPressed" ResourceKey="VsPressedBrush" />
+    <StaticResource x:Key="TreeViewItemBackgroundSelected" ResourceKey="VsSelectedBrush" />
+    <StaticResource x:Key="TreeViewItemBackgroundSelectedPointerOver" ResourceKey="VsSelectedHoverBrush" />
+    <StaticResource x:Key="TreeViewItemBackgroundSelectedPressed" ResourceKey="VsPressedBrush" />
+    <StaticResource x:Key="TreeViewItemForeground" ResourceKey="VsTextBrush" />
+    <StaticResource x:Key="TreeViewItemForegroundPointerOver" ResourceKey="VsTextBrightBrush" />
+    <StaticResource x:Key="TreeViewItemForegroundPressed" ResourceKey="VsTextBrightBrush" />
+    <StaticResource x:Key="TreeViewItemForegroundSelected" ResourceKey="VsTextBrightBrush" />
+    <StaticResource x:Key="TreeViewItemForegroundSelectedPointerOver" ResourceKey="VsTextBrightBrush" />
+    <StaticResource x:Key="TreeViewItemForegroundSelectedPressed" ResourceKey="VsTextBrightBrush" />
+    <StaticResource x:Key="TreeViewItemSelectionIndicatorForeground" ResourceKey="VsAccentBrush" />
+    <StaticResource x:Key="TreeViewItemSelectionIndicatorForegroundPointerOver" ResourceKey="VsAccentBrush" />
+    <StaticResource x:Key="TreeViewItemSelectionIndicatorForegroundPressed" ResourceKey="VsAccentBrush" />
+
+    <x:Double x:Key="ListViewItemMinHeight">20</x:Double>
+    <StaticResource x:Key="ListViewItemBackgroundPointerOver" ResourceKey="VsHoverBrush" />
+    <StaticResource x:Key="ListViewItemBackgroundPressed" ResourceKey="VsPressedBrush" />
+    <StaticResource x:Key="ListViewItemBackgroundSelected" ResourceKey="VsSelectedBrush" />
+    <StaticResource x:Key="ListViewItemBackgroundSelectedPointerOver" ResourceKey="VsSelectedHoverBrush" />
+    <StaticResource x:Key="ListViewItemBackgroundSelectedPressed" ResourceKey="VsPressedBrush" />
+    <StaticResource x:Key="ListViewItemForeground" ResourceKey="VsTextBrush" />
+    <StaticResource x:Key="ListViewItemForegroundPointerOver" ResourceKey="VsTextBrightBrush" />
+    <StaticResource x:Key="ListViewItemForegroundSelected" ResourceKey="VsTextBrightBrush" />
+    <StaticResource x:Key="ListViewItemSelectionIndicatorBrush" ResourceKey="VsAccentBrush" />
+    <StaticResource x:Key="ListViewItemSelectionIndicatorPointerOverBrush" ResourceKey="VsAccentBrush" />
+    <StaticResource x:Key="ListViewItemSelectionIndicatorPressedBrush" ResourceKey="VsAccentBrush" />
+
+    <!-- Scroll bars and the progress ring in greys, not the Windows accent. -->
+    <StaticResource x:Key="ProgressRingForegroundThemeBrush" ResourceKey="VsTextDimBrush" />
+
+    <!-- Dialogs and plain buttons: Visual Studio's flat greys; the default button in the accent. -->
+    <StaticResource x:Key="ContentDialogBackground" ResourceKey="VsToolWindowBrush" />
+    <StaticResource x:Key="ContentDialogTopOverlay" ResourceKey="VsToolWindowBrush" />
+    <StaticResource x:Key="ContentDialogBorderBrush" ResourceKey="VsBorderBrush" />
+    <StaticResource x:Key="ContentDialogForeground" ResourceKey="VsTextBrush" />
+    <SolidColorBrush x:Key="ContentDialogSmokeFill" Color="#99000000" />
+    <Thickness x:Key="ContentDialogPadding">20,16,20,16</Thickness>
+    <Thickness x:Key="ContentDialogCommandSpaceMargin">0,20,0,0</Thickness>
+    <x:Double x:Key="ContentDialogMinWidth">420</x:Double>
+    <x:Double x:Key="ContentDialogMaxWidth">640</x:Double>
+    <x:Double x:Key="ContentDialogTitleFontSize">15</x:Double>
+
+    <StaticResource x:Key="ButtonBackground" ResourceKey="VsFieldBrush" />
+    <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="VsHoverBrush" />
+    <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="VsPressedBrush" />
+    <StaticResource x:Key="ButtonBorderBrush" ResourceKey="VsInputBorderBrush" />
+    <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="VsInputBorderBrush" />
+    <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="VsInputBorderBrush" />
+    <StaticResource x:Key="ButtonForeground" ResourceKey="VsTextBrush" />
+    <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="VsTextBrightBrush" />
+    <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="VsTextBrightBrush" />
+    <StaticResource x:Key="AccentButtonBackground" ResourceKey="VsAccentBrush" />
+    <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#A296F2" />
+    <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#8174E0" />
+    <SolidColorBrush x:Key="AccentButtonForeground" Color="#000000" />
+    <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#000000" />
+    <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#000000" />
+    <StaticResource x:Key="AccentButtonBorderBrush" ResourceKey="VsAccentBrush" />
+    <StaticResource x:Key="AccentButtonBorderBrushPointerOver" ResourceKey="VsAccentBrush" />
+    <StaticResource x:Key="AccentButtonBorderBrushPressed" ResourceKey="VsAccentBrush" />
+    <StaticResource x:Key="CheckBoxCheckBackgroundFillChecked" ResourceKey="VsAccentBrush" />
+    <StaticResource x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" ResourceKey="VsAccentBrush" />
+    <StaticResource x:Key="CheckBoxCheckBackgroundStrokeChecked" ResourceKey="VsAccentBrush" />
+    <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundChecked" Color="#000000" />
+    <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" Color="#000000" />
+
+</ResourceDictionary>
