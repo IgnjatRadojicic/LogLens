@@ -43,6 +43,17 @@ public class GroupingTests
     public void Messages_lose_their_values(string message, string expected) =>
         Assert.Equal(expected, MessageNormalizer.Normalize(message));
 
+    [Theory]
+    [InlineData("Payment capture failed for order 1043", new[] { "1043" })]
+    [InlineData("Information Microsoft.AspNetCore.Hosting.Diagnostics: Request starting HTTP/1.1 POST /api/checkout/1043", new[] { "1043" })]
+    [InlineData("User 3f2a9c1e-0b7d-4c55-9e1a-2b3c4d5e6f70 (ana@example.com) could not load 'settings.json'",
+        new[] { "3f2a9c1e-0b7d-4c55-9e1a-2b3c4d5e6f70", "ana@example.com", "settings.json" })]
+    [InlineData("Retry attempt 1 of 3 will be performed in 00:00:31.", new string[0])]
+    [InlineData("Response status code does not indicate success: 422 (Unprocessable Entity).", new string[0])]
+    [InlineData("Token expired at 2026-12-15T16:42:16.102+01:00 for job '42'", new string[0])]
+    public void Values_are_what_ties_one_line_to_another(string text, string[] expected) =>
+        Assert.Equal(expected.Order(), MessageNormalizer.Values(text).Order());
+
     [Fact]
     public void Failed_calls_with_different_http_statuses_are_different_problems()
     {
@@ -150,6 +161,29 @@ public class GroupingTests
     }
 
     [Fact]
+    public void A_duplicate_whose_fingerprint_differs_joins_the_group_it_repeats()
+    {
+        // The middleware's copy lacks the "Exception data:" block, so its fingerprint has no constraint name.
+        string[] Saving(string category, bool withData) =>
+        [
+            $"fail: {category}[0]",
+            "      Saving failed",
+            "      Microsoft.EntityFrameworkCore.DbUpdateException: An error occurred while saving the entity changes. See the inner exception for details.",
+            "       ---> Npgsql.PostgresException (0x80004005): 23505: duplicate key value violates unique constraint \"IX_Users_Email\"",
+            .. withData ? (string[])["        Exception data:", "          SqlState: 23505", "          ConstraintName: IX_Users_Email"] : [],
+            "         --- End of inner exception stack trace ---",
+            @"         at Plantitask.Infrastructure.Services.UserProfileService.SaveAsync() in C:\src\UserProfileService.cs:line 80",
+        ];
+
+        var result = Group([.. Saving("Plantitask.Api.Handlers.GlobalExceptionHandler", withData: true), .. Saving("Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddleware", withData: false)]);
+
+        var group = Assert.Single(result.Groups);
+        Assert.Equal(1, group.Count);
+        Assert.Equal(1, group.DuplicatesSkipped);
+        Assert.Contains("IX_Users_Email", group.Fingerprint.Key, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_same_exception_from_the_same_logger_is_a_second_occurrence()
     {
         var result = Group(
@@ -220,6 +254,18 @@ public class GroupingTests
     }
 
     [Fact]
+    public void Libraries_that_log_under_their_own_names_are_not_guessed_as_the_app()
+    {
+        string?[] categories =
+        [
+            "MassTransit.ReceiveTransport", "Quartz.Core.QuartzSchedulerThread", "Duende.IdentityServer.Events.DefaultEventService",
+            "Azure.Core", "Grpc.Net.Client.Internal.GrpcCall", "Polly.Retry", "Plantitask.Api.Controllers.TasksController",
+        ];
+
+        Assert.Equal(["Plantitask."], InAppClassifier.GuessAppPrefixes(categories, InAppClassifier.DefaultLibraryPrefixes));
+    }
+
+    [Fact]
     public void Frames_nearest_the_cause_come_first_and_library_frames_stand_in_when_there_are_no_app_frames()
     {
         var parser = new ExceptionParser();
@@ -265,6 +311,22 @@ public class GroupingTests
             Assert.Equal("raise_exception", options.SqlStates["P0001"]);
             Assert.True(options.SqlStates.ContainsKey("23505"));
             Assert.Equal("Check the profile lookup.", options.Hints["System.NullReferenceException"]);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void A_broken_loglens_json_names_the_file()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"loglens-{Guid.NewGuid():N}.json");
+        File.WriteAllText(path, """{ "appPrefixes": ["Plantitask." """);
+        try
+        {
+            var error = Assert.Throws<InvalidDataException>(() => LogLensOptions.Load(path));
+            Assert.StartsWith($"{path} is not valid JSON:", error.Message, StringComparison.Ordinal);
         }
         finally
         {

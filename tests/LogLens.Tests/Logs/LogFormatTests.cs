@@ -136,6 +136,37 @@ public class LogFormatTests
     }
 
     [Fact]
+    public void Fallback_gives_an_exception_right_after_another_no_message_of_its_own()
+    {
+        var events = Read("fallback",
+            "ERROR Saving the order failed",
+            "System.InvalidOperationException: First",
+            "   at App.Save()",
+            "System.ArgumentException: Second",
+            "   at App.Load()");
+
+        Assert.Equal(2, events.Count);
+        Assert.Equal("ERROR Saving the order failed", events[0].Message);
+        Assert.Equal(LogSeverity.Error, events[0].Level);
+        Assert.Equal("", events[1].Message);
+        Assert.Null(events[1].Level);
+    }
+
+    [Fact]
+    public void Numbers_too_big_for_an_int_are_left_out_instead_of_failing()
+    {
+        var events = Read("ilogger-simple",
+            "fail: App.Orders[99999999999]",
+            "      Saving failed",
+            "      System.Exception: boom",
+            "         at App.Orders.Save() in Orders.cs:line 99999999999");
+
+        var logEvent = Assert.Single(events);
+        Assert.Null(logEvent.EventId);
+        Assert.Null(Assert.Single(logEvent.Exception!.Frames).Line);
+    }
+
+    [Fact]
     public void Detection_falls_back_when_nothing_matches_and_names_can_be_forced()
     {
         Assert.Equal("fallback", Reader.Detect([]).Name);
