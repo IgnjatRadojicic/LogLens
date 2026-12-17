@@ -7,6 +7,8 @@
   <ItemGroup>
     <!-- Lets the tests check FoundryLocalBackend's message and parsing helpers, which are internal. -->
     <InternalsVisibleTo Include="LogLens.Tests" />
+    <!-- Lets `loglens doctor` show the NPU row without making NpuDetector part of the public API. -->
+    <InternalsVisibleTo Include="loglens" />
   </ItemGroup>
 
   <ItemGroup>

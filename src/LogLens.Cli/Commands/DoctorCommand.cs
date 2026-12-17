@@ -28,6 +28,12 @@ internal sealed class DoctorCommand : AsyncCommand<DoctorSettings>
         Row(table, "Model", foundry.ModelAlias);
         Row(table, "Requested variant", requested ?? $"none (choose the best; set {FoundryLocalSettings.ModelEnvironmentVariable} or --model to pick one)");
         Row(table, "CPU variant", settings.Cpu ? "allowed (--cpu)" : "only with --cpu");
+        Row(table, "NPU", NpuDetector.HasPresentDevice(NpuDetector.ComputeAcceleratorClass) switch
+        {
+            true => "present",
+            false => "none found (NPU variants are skipped)",
+            null => "could not tell (NPU variants are tried)",
+        });
         Row(table, "Model cache", foundry.ModelCacheDir ?? "Foundry Local's default (no Foundry CLI cache found)");
         Row(table, "Foundry data", foundry.AppDataDir ?? "Foundry Local's default");
         Row(table, "Last working variant", remembered.LastWorkingId ?? "none yet");
