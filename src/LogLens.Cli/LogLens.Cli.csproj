@@ -7,6 +7,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="LogLens.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\LogLens.Core\LogLens.Core.csproj" />
     <ProjectReference Include="..\LogLens.AI\LogLens.AI.csproj" />
   </ItemGroup>
