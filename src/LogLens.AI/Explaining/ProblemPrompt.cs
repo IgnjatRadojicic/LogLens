@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using LogLens.Core.Exceptions;
 using LogLens.Core.Grouping;
+using LogLens.Core.Logs;
 using Microsoft.Extensions.AI;
 
 namespace LogLens.AI.Explaining;
@@ -16,8 +17,9 @@ namespace LogLens.AI.Explaining;
 /// <para>
 /// The text is built with generous limits first (5 lines of context, 3 messages, 5 frames, 600 characters per
 /// message). When it is longer than the budget, it is built again with smaller limits, dropping the least useful
-/// parts first: context, then extra messages, then frames, then long message text. Facts and hints always stay:
-/// they are short and the most reliable part.
+/// parts first: context, then extra messages, then frames, then long message text, then the middle of a long
+/// exception chain. Facts and hints stay: they are short and the most reliable part. Only when they alone are too
+/// long is the text cut at the end.
 /// </para>
 /// <para>
 /// Tokens are estimated as characters / 3. Real tokenizers average about 4 characters a token for English and a
@@ -45,6 +47,7 @@ public static partial class ProblemPrompt
         new(ContextLines: 2, Messages: 2, Frames: 3, MessageChars: 300),
         new(ContextLines: 0, Messages: 1, Frames: 2, MessageChars: 200),
         new(ContextLines: 0, Messages: 1, Frames: 1, MessageChars: 120),
+        new(ContextLines: 0, Messages: 1, Frames: 1, MessageChars: 120, ChainLevels: 2),
     ];
 
     /// <summary>The system message: <c>Prompts/explain.md</c>, built into this DLL.</summary>
@@ -137,14 +140,55 @@ public static partial class ProblemPrompt
             AppendFrames(text, withFrames, limits.Frames);
         }
 
-        var context = example.ContextBefore.TakeLast(limits.ContextLines).ToList();
-        if (context.Count > 0)
+        AppendContext(text, example, limits);
+        return text.ToString().TrimEnd();
+    }
+
+    /// <summary>
+    /// What was logged just before the group's first event. Requests run side by side, so the last lines are often
+    /// another request's, and the model blends them into its story. So only lines that share a value with the event
+    /// (an order id, a GUID, an email...) are shown, and none when no line does. An event without values cannot be
+    /// matched: then the last lines are shown, labelled as possibly unrelated.
+    /// </summary>
+    private static void AppendContext(StringBuilder text, LogEvent example, Limits limits)
+    {
+        if (limits.ContextLines == 0)
         {
-            text.AppendLine("Logged just before the first one:");
-            context.ForEach(line => text.AppendLine($"- {Cut(line, limits.MessageChars)}"));
+            return;
         }
 
-        return text.ToString().TrimEnd();
+        var values = EventValues(example);
+        List<string> lines;
+        string title;
+        if (values.Count > 0)
+        {
+            lines = [.. example.ContextBefore.Where(line => MessageNormalizer.Values(line).Overlaps(values)).TakeLast(limits.ContextLines)];
+            var mentioned = lines.SelectMany(MessageNormalizer.Values).Where(values.Contains).Distinct(StringComparer.OrdinalIgnoreCase).Take(3);
+            title = $"Logged just before the first one, mentioning {string.Join(", ", mentioned.Select(ShortenIds))}:";
+        }
+        else
+        {
+            lines = [.. example.ContextBefore.TakeLast(limits.ContextLines)];
+            title = "Logged just before the first one (may be from other requests running at the same time):";
+        }
+
+        if (lines.Count > 0)
+        {
+            text.AppendLine(title);
+            lines.ForEach(line => text.AppendLine($"- {Cut(line, limits.MessageChars)}"));
+        }
+    }
+
+    /// <summary>The values in the event's message and in the messages of its exception chain.</summary>
+    private static HashSet<string> EventValues(LogEvent logEvent)
+    {
+        var values = new HashSet<string>(MessageNormalizer.Values(logEvent.Message), StringComparer.OrdinalIgnoreCase);
+        for (var exception = logEvent.Exception; exception is not null; exception = exception.Inner)
+        {
+            values.UnionWith(MessageNormalizer.Values(exception.Message));
+        }
+
+        return values;
     }
 
     /// <summary>"Occurrences: 37, first 2026-12-15 09:14:02, last 2026-12-15 11:52:19", times as the log wrote them.</summary>
@@ -165,30 +209,46 @@ public static partial class ProblemPrompt
 
     /// <summary>
     /// Each exception of the chain on its own line, outermost first, with its data (SqlState, ConstraintName...) and
-    /// up to two more inner exceptions of an AggregateException.
+    /// up to two more inner exceptions of an AggregateException. A chain longer than
+    /// <see cref="Limits.ChainLevels"/> loses its middle: the outermost says what failed, the innermost usually why.
     /// </summary>
     private static void AppendChain(StringBuilder text, ExceptionInfo outermost, Limits limits)
     {
-        text.AppendLine("Exception chain:");
-        var prefix = "  ";
+        var chain = new List<ExceptionInfo>();
         for (var exception = outermost; exception is not null; exception = exception.Inner)
         {
-            text.AppendLine($"{prefix}{exception.Type}: {Cut(exception.Message, limits.MessageChars)}");
+            chain.Add(exception);
+        }
 
-            // Npgsql repeats its message in the data (MessageText, Detail...): keep only what the message lacks.
-            var data = exception.Data.Where(pair => !exception.Message.Contains(pair.Value, StringComparison.Ordinal)).ToList();
-            if (data.Count > 0)
+        text.AppendLine("Exception chain:");
+        for (var i = 0; i < chain.Count; i++)
+        {
+            if (chain.Count > limits.ChainLevels && i == limits.ChainLevels - 1)
             {
-                var pairs = string.Join(", ", data.Select(pair => $"{pair.Key}={pair.Value}"));
-                text.AppendLine($"     data: {Cut(pairs, limits.MessageChars)}");
+                var skipped = chain.Count - limits.ChainLevels;
+                text.AppendLine($"  -> … {skipped} more exception{(skipped == 1 ? "" : "s")} in between");
+                i = chain.Count - 1;
             }
 
-            foreach (var other in exception.AggregateInners.Take(2))
-            {
-                text.AppendLine($"     also inside: {other.Type}: {Cut(other.Message, limits.MessageChars)}");
-            }
+            AppendException(text, chain[i], i == 0 ? "  " : "  -> ", limits);
+        }
+    }
 
-            prefix = "  -> ";
+    private static void AppendException(StringBuilder text, ExceptionInfo exception, string prefix, Limits limits)
+    {
+        text.AppendLine($"{prefix}{exception.Type}: {Cut(exception.Message, limits.MessageChars)}");
+
+        // Npgsql repeats its message in the data (MessageText, Detail...): keep only what the message lacks.
+        var data = exception.Data.Where(pair => !exception.Message.Contains(pair.Value, StringComparison.Ordinal)).ToList();
+        if (data.Count > 0)
+        {
+            var pairs = string.Join(", ", data.Select(pair => $"{pair.Key}={pair.Value}"));
+            text.AppendLine($"     data: {Cut(pairs, limits.MessageChars)}");
+        }
+
+        foreach (var other in exception.AggregateInners.Take(2))
+        {
+            text.AppendLine($"     also inside: {other.Type}: {Cut(other.Message, limits.MessageChars)}");
         }
     }
 
@@ -284,5 +344,6 @@ public static partial class ProblemPrompt
     }
 
     /// <summary>How much of each part goes into the text.</summary>
-    private sealed record Limits(int ContextLines, int Messages, int Frames, int MessageChars);
+    /// <param name="ChainLevels">The most exceptions of the chain shown; the ones in between are counted instead.</param>
+    private sealed record Limits(int ContextLines, int Messages, int Frames, int MessageChars, int ChainLevels = int.MaxValue);
 }
