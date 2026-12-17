@@ -19,6 +19,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\LogLens.Core\LogLens.Core.csproj" />
     <ProjectReference Include="..\..\src\LogLens.AI\LogLens.AI.csproj" />
+    <ProjectReference Include="..\..\src\LogLens.Cli\LogLens.Cli.csproj" />
   </ItemGroup>
 
 </Project>
