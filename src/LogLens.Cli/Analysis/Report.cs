@@ -1,4 +1,5 @@
 using LogLens.AI.Explaining;
+using LogLens.Core.Grouping;
 
 namespace LogLens.Cli.Analysis;
 

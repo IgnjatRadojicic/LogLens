@@ -1,6 +1,7 @@
 using System.Globalization;
 using LogLens.AI.Explaining;
 using LogLens.Cli.Analysis;
+using LogLens.Core.Grouping;
 using LogLens.Core.Logs;
 using Spectre.Console;
 using Spectre.Console.Rendering;

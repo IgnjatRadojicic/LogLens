@@ -1,19 +1,17 @@
-using LogLens.Core.Grouping;
-
-namespace LogLens.Cli.Analysis;
+namespace LogLens.Core.Grouping;
 
 /// <summary>Where a merged group was seen: one entry per log that has it.</summary>
-internal sealed record GroupSource(string File, int Count, int FirstLine, int LastLine);
+public sealed record GroupSource(string File, int Count, int FirstLine, int LastLine);
 
 /// <summary>
 /// One problem across all the logs given. <see cref="Group"/> is the first log's group with the counts, times and
 /// lists of the others added, so the model sees the whole picture; its lines are the first log's.
 /// </summary>
-/// <param name="Number">1-based position in the overview table: what <c>--group</c> takes.</param>
-internal sealed record MergedGroup(int Number, ErrorGroup Group, IReadOnlyList<GroupSource> Sources);
+/// <param name="Number">1-based position in the ranked list: what the CLI's <c>--group</c> takes.</param>
+public sealed record MergedGroup(int Number, ErrorGroup Group, IReadOnlyList<GroupSource> Sources);
 
 /// <summary>Merges the groups of several logs by <see cref="Fingerprint"/>, so one problem is one row.</summary>
-internal static class GroupMerger
+public static class GroupMerger
 {
     /// <summary>The most messages a group keeps, as the grouper does.</summary>
     public const int MaxMessages = 3;
@@ -22,7 +20,8 @@ internal static class GroupMerger
     /// One log keeps the grouper's order. Several logs are sorted the grouper's way: most severe, then most frequent,
     /// then first seen, then the order they were found in.
     /// </summary>
-    public static IReadOnlyList<MergedGroup> Merge(IReadOnlyList<FileAnalysis> files)
+    /// <param name="files">Each log's name, as the report shows it, and what was found in it.</param>
+    public static IReadOnlyList<MergedGroup> Merge(IReadOnlyList<(string Name, LogAnalysis Analysis)> files)
     {
         var parts = new Dictionary<Fingerprint, List<(string File, ErrorGroup Group)>>();
         var order = new List<Fingerprint>();
@@ -36,7 +35,7 @@ internal static class GroupMerger
                     order.Add(group.Fingerprint);
                 }
 
-                list.Add((file.Source.Name, group));
+                list.Add((file.Name, group));
             }
         }
 

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using LogLens.AI.Explaining;
 using LogLens.AI.Foundry;
+using LogLens.Core.Grouping;
 using LogLens.Core;
 
 namespace LogLens.Cli.Analysis;
@@ -65,7 +66,7 @@ internal sealed class AnalyzeRunner(IModelHost modelHost, IReportView view, Text
             return analyses;
         }, cancellationToken));
 
-        var groups = GroupMerger.Merge(files);
+        var groups = GroupMerger.Merge([.. files.Select(f => (f.Source.Name, f.Analysis))]);
         var report = new Report
         {
             Files = files,

@@ -1,14 +1,14 @@
-using LogLens.Cli.Analysis;
 using LogLens.Core;
+using LogLens.Core.Grouping;
 
-namespace LogLens.Tests.Cli;
+namespace LogLens.Tests.Grouping;
 
 public class GroupMergerTests
 {
-    private static FileAnalysis Analyze(string name)
+    private static (string Name, LogAnalysis Analysis) Analyze(string name)
     {
         var path = Samples.Path(name);
-        return new FileAnalysis(LogSource.From(path), new LogAnalyzer().AnalyzeFile(path));
+        return (path, new LogAnalyzer().AnalyzeFile(path));
     }
 
     [Fact]
