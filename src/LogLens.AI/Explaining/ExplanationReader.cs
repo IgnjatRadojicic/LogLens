@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Text;
 using System.Text.Json;
 
 namespace LogLens.AI.Explaining;
@@ -76,14 +77,48 @@ public static class ExplanationReader
     }
 
     /// <summary>
-    /// From the first <c>{</c> to the last <c>}</c>: drops code fences and any sentence around the object.
-    /// Null when there is no such pair.
+    /// The first complete JSON object, from the first <c>{</c> to its own closing brace: drops code fences and any
+    /// sentence around the object, even one with braces of its own ("replace {email} with the address"). When the
+    /// object is broken or never closes, from the first <c>{</c> to the last <c>}</c>, so that parsing it says what
+    /// is wrong. Null when there is no such pair.
     /// </summary>
     internal static string? FindObject(string answer)
     {
         var start = answer.IndexOf('{');
+        if (start < 0)
+        {
+            return null;
+        }
+
+        if (FirstValueLength(answer.AsSpan(start)) is { } length)
+        {
+            return answer.Substring(start, length);
+        }
+
         var end = answer.LastIndexOf('}');
-        return start >= 0 && end > start ? answer[start..(end + 1)] : null;
+        return end > start ? answer[start..(end + 1)] : null;
+    }
+
+    /// <summary>How many characters the JSON value at the start of <paramref name="text"/> takes; null when it is not complete and valid.</summary>
+    private static int? FirstValueLength(ReadOnlySpan<char> text)
+    {
+        var bytes = new byte[Encoding.UTF8.GetByteCount(text)];
+        Encoding.UTF8.GetBytes(text, bytes);
+        var reader = new Utf8JsonReader(bytes, new JsonReaderOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
+        try
+        {
+            if (!reader.Read())
+            {
+                return null;
+            }
+
+            reader.Skip(); // to the object's own closing brace; whatever follows it is not read
+            return Encoding.UTF8.GetCharCount(bytes.AsSpan(0, (int)reader.BytesConsumed));
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     /// <summary>The object's fields by normalized name, so "WhatHappened", "what_happened" and "whatHappened" all match.</summary>

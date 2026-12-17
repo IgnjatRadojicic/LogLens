@@ -21,7 +21,8 @@ namespace LogLens.AI.Explaining;
 /// </para>
 /// <para>
 /// Tokens are estimated as characters / 3. Real tokenizers average about 4 characters a token for English and a
-/// little over 3 for code and stack traces, so the estimate errs on the safe side.
+/// little over 3 for code and stack traces, so the estimate errs on the safe side. Ids are the exception (about 2
+/// characters a token), so long ones are shortened first, and <c>ExplanationResult</c> keeps the real count.
 /// </para>
 /// </remarks>
 public static partial class ProblemPrompt
@@ -80,7 +81,7 @@ public static partial class ProblemPrompt
         }
 
         const string cutNote = "\n(cut to fit)";
-        return text[..(tokenBudget * 3 - cutNote.Length)] + cutNote;
+        return Prefix(text, tokenBudget * 3 - cutNote.Length) + cutNote;
     }
 
     /// <summary>Characters / 3, rounded up: a safe estimate for English, code and stack traces.</summary>
@@ -240,15 +241,39 @@ public static partial class ProblemPrompt
         }
     }
 
-    /// <summary>One line, at most <paramref name="maxChars"/> long: runs of spaces and line breaks become one space.</summary>
+    /// <summary>
+    /// One line, at most <paramref name="maxChars"/> long: runs of spaces and line breaks become one space, and long
+    /// ids are shortened (<see cref="ShortenIds"/>).
+    /// </summary>
     internal static string Cut(string text, int maxChars)
     {
-        var line = Whitespace().Replace(text, " ").Trim();
-        return line.Length <= maxChars ? line : line[..(maxChars - 1)].TrimEnd() + "…";
+        var line = Whitespace().Replace(ShortenIds(text), " ").Trim();
+        return line.Length <= maxChars ? line : Prefix(line, maxChars - 1).TrimEnd() + "…";
     }
+
+    /// <summary>
+    /// Long ids shortened to their first 8 characters and "…". The model only needs to tell them apart, and they are
+    /// the costliest text per character: a GUID is about 20 tokens, a JWT hundreds, far more than characters / 3.
+    /// Shortened: GUIDs, hex runs of 16 or more (hashes, trace ids), and runs of 32 or more base64 characters that
+    /// mix digits with both cases (tokens, keys; a long name without digits stays).
+    /// </summary>
+    internal static string ShortenIds(string text) =>
+        LongIdRegex().Replace(text, id => id.Groups["base64"].Success && !LooksRandom(id.Value) ? id.Value : id.Value[..8] + "…");
+
+    private static bool LooksRandom(string run) =>
+        run.Any(char.IsAsciiDigit) && run.Any(char.IsAsciiLetterUpper) && run.Any(char.IsAsciiLetterLower);
+
+    /// <summary>The first <paramref name="length"/> characters, one fewer when the cut would split an emoji's surrogate pair.</summary>
+    private static string Prefix(string text, int length) =>
+        length > 0 && length < text.Length && char.IsHighSurrogate(text[length - 1]) ? text[..(length - 1)] : text[..length];
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex Whitespace();
+
+    // A GUID; a hex run of 16 or more with a digit; a base64 run of 32 or more. "/" is left out of the base64 run so
+    // a long path stays whole: a token is cut into pieces at its slashes, and most pieces are still long.
+    [GeneratedRegex(@"\b[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\b|\b(?=[0-9a-fA-F]*\d)[0-9a-fA-F]{16,}\b|(?<base64>(?<![A-Za-z0-9+])[A-Za-z0-9+]{32,}={0,2})")]
+    private static partial Regex LongIdRegex();
 
     private static string LoadInstructions()
     {

@@ -13,7 +13,8 @@ namespace LogLens.AI.Explaining;
 /// <remarks>
 /// Only an unreadable answer becomes a failed <see cref="ExplanationResult"/>. When the model cannot be reached at
 /// all (the host stopped, a timeout), the client's exception goes to the caller: every further group would fail the
-/// same way, so the caller should stop instead of collecting failures.
+/// same way, so the caller should stop instead of collecting failures. A timeout arrives as a
+/// <see cref="TaskCanceledException"/> while the caller's own token is not cancelled: tell the two apart by the token.
 /// </remarks>
 public sealed class ProblemExplainer(IChatClient chatClient)
 {
@@ -43,11 +44,19 @@ public sealed class ProblemExplainer(IChatClient chatClient)
 
             if (ExplanationReader.TryRead(response.Text, out var explanation, out error))
             {
-                return new ExplanationResult(group, explanation, Error: null, response.ModelId, clock.Elapsed, attempt);
+                return new ExplanationResult(group, explanation, Error: null, response.ModelId, clock.Elapsed, attempt)
+                {
+                    InputTokens = response.Usage?.InputTokenCount,
+                    OutputTokens = response.Usage?.OutputTokenCount,
+                };
             }
         }
 
-        return new ExplanationResult(group, Explanation: null, error, response?.ModelId, clock.Elapsed, MaxAttempts);
+        return new ExplanationResult(group, Explanation: null, error, response?.ModelId, clock.Elapsed, MaxAttempts)
+        {
+            InputTokens = response?.Usage?.InputTokenCount,
+            OutputTokens = response?.Usage?.OutputTokenCount,
+        };
     }
 
     /// <summary>
@@ -100,4 +109,14 @@ public sealed record ExplanationResult(
 {
     [MemberNotNullWhen(true, nameof(Explanation))]
     public bool Succeeded => Explanation is not null;
+
+    /// <summary>
+    /// The last attempt's prompt in real tokens, as the service counted them; null when it does not say. The prompt
+    /// is sized by an estimate (<see cref="ProblemPrompt.EstimateTokens"/>), and on a 4 GB GPU a prompt past the
+    /// budget does not fail but runs several times slower: this shows whether the estimate held.
+    /// </summary>
+    public long? InputTokens { get; init; }
+
+    /// <summary>The last attempt's answer in real tokens; null when the service does not say.</summary>
+    public long? OutputTokens { get; init; }
 }

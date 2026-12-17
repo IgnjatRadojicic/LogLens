@@ -48,6 +48,15 @@ public sealed class FoundryLocalBackend : IAsyncDisposable
     /// <summary>Room for the test question's prompt and chat template inside <see cref="TokenBudget"/>.</summary>
     private const int WarmUpPromptTokens = 64;
 
+    /// <summary>
+    /// How long a running host may take to say whether a model is loaded. Generous: right after a failed load the
+    /// host may still be busy freeing GPU memory, and a slow answer must not count as a crash.
+    /// </summary>
+    private static readonly TimeSpan HostAnswerTimeout = TimeSpan.FromSeconds(30);
+
+    /// <summary>How long unloading a model or stopping the web service may take before LogLens goes on without it.</summary>
+    private static readonly TimeSpan CleanupTimeout = TimeSpan.FromSeconds(60);
+
     private readonly FoundryLocalManager _manager;
     private readonly IModel _model;
 
@@ -70,6 +79,11 @@ public sealed class FoundryLocalBackend : IAsyncDisposable
     /// can run. The first start may download an execution provider and the model (gigabytes); later starts load
     /// the remembered variant from the cache.
     /// </summary>
+    /// <remarks>
+    /// Foundry Local starts once per process: a second call keeps the first call's host settings (AppName, AppDataDir,
+    /// ModelCacheDir) and only chooses and loads a variant. A host that stopped earlier in the process (the SDK does
+    /// not start a new one) is reported as such, and no variant is blamed for it.
+    /// </remarks>
     /// <exception cref="FoundryLocalUnavailableException">
     /// No variant could be loaded, or Foundry's host crashed; the message says why for each variant tried.
     /// </exception>
@@ -77,7 +91,8 @@ public sealed class FoundryLocalBackend : IAsyncDisposable
         FoundryLocalSettings settings, IProgress<BackendProgress>? progress = null, CancellationToken cancellationToken = default)
     {
         Report(progress, "Starting Foundry Local");
-        if (!FoundryLocalManager.IsInitialized)
+        var startedBefore = FoundryLocalManager.IsInitialized;
+        if (!startedBefore)
         {
             var configuration = new Configuration
             {
@@ -93,18 +108,25 @@ public sealed class FoundryLocalBackend : IAsyncDisposable
         var manager = FoundryLocalManager.Instance;
 
         Report(progress, "Reading the model catalog");
-        var catalog = await manager.GetCatalogAsync(cancellationToken);
-        var model = await catalog.GetModelAsync(settings.ModelAlias, cancellationToken)
-            ?? throw new FoundryLocalUnavailableException($"The Foundry Local catalog has no model '{settings.ModelAlias}'.");
 
         // Translate the SDK's variants into LogLens's terms, keeping the SDK object for each to load it later.
         var sdkVariants = new Dictionary<string, IModel>(StringComparer.OrdinalIgnoreCase);
         var candidates = new List<VariantCandidate>();
-        foreach (var variant in model.Variants)
+        try
         {
-            var candidate = ToCandidate(variant, await variant.IsCachedAsync(cancellationToken));
-            sdkVariants[candidate.Id] = variant;
-            candidates.Add(candidate);
+            var catalog = await manager.GetCatalogAsync(cancellationToken);
+            var model = await catalog.GetModelAsync(settings.ModelAlias, cancellationToken)
+                ?? throw new FoundryLocalUnavailableException($"The Foundry Local catalog has no model '{settings.ModelAlias}'.");
+            foreach (var variant in model.Variants)
+            {
+                var candidate = ToCandidate(variant, await variant.IsCachedAsync(cancellationToken));
+                sdkVariants[candidate.Id] = variant;
+                candidates.Add(candidate);
+            }
+        }
+        catch (FoundryLocalException e)
+        {
+            throw new FoundryLocalUnavailableException($"Foundry Local could not read its model catalog: {e.Message}", e);
         }
 
         var providers = manager.DiscoverEps();
@@ -117,6 +139,14 @@ public sealed class FoundryLocalBackend : IAsyncDisposable
             remembered.LastWorkingId,
             remembered.CrashedIds,
             NpuDetector.IsPresent());
+
+        // On a later start in the same process, the host may have stopped since the first one (while explaining, or a
+        // crash on an earlier start): then every call fails, and that must not be blamed on the first variant.
+        if (startedBefore && plan.ToTry.Count > 0 && await HostStoppedAsync(sdkVariants[plan.ToTry[0].Id]))
+        {
+            throw new FoundryLocalUnavailableException(
+                "Foundry Local's host is no longer running: it stopped earlier in this run, and the SDK does not start a new one. Start LogLens again.");
+        }
 
         string? address = null; // the web service starts once, after the first variant loads
         var failures = new List<(VariantCandidate Variant, string Reason)>();
@@ -142,26 +172,28 @@ public sealed class FoundryLocalBackend : IAsyncDisposable
                 Report(progress, $"Asking {candidate.Id} a test question");
                 await WarmUpAsync(chatClient, cancellationToken);
             }
-            catch (Exception e) when (e is not OperationCanceledException)
+            catch (Exception e) when (!cancellationToken.IsCancellationRequested)
             {
+                // Not cancelled by the caller: a failure of this variant. That includes the OpenAI client's timeout,
+                // which arrives as a TaskCanceledException.
                 failures.Add((candidate, e.Message));
                 if (await HostStoppedAsync(variant))
                 {
                     // Every later call would fail the same way: remember the crash and stop here.
-                    memory.SaveCrashed(candidate.Id);
-                    throw new FoundryLocalUnavailableException(HostCrashed(candidate, failures));
+                    var saved = memory.SaveCrashed(candidate.Id);
+                    throw new FoundryLocalUnavailableException(HostCrashed(candidate, failures, saved ? null : memory.FilePath));
                 }
 
                 if (remembered.LastWorkingId is { } lastWorking && string.Equals(candidate.Id, lastWorking, StringComparison.OrdinalIgnoreCase))
                 {
-                    memory.ForgetWorking(); // it no longer works: do not try it first next time
+                    ReportUnsaved(memory.ForgetWorking(), memory, progress); // it no longer works: do not try it first next time
                 }
 
                 await UnloadQuietlyAsync(variant); // free its memory for the next variant, if it got that far
                 continue;
             }
 
-            memory.SaveWorking(candidate.Id);
+            ReportUnsaved(memory.SaveWorking(candidate.Id), memory, progress);
             Report(progress, $"Ready: {candidate.Id} on {Describe(candidate)}");
             return new FoundryLocalBackend(manager, variant, candidate, chatClient);
         }
@@ -178,9 +210,9 @@ public sealed class FoundryLocalBackend : IAsyncDisposable
         ChatClient.Dispose();
         try
         {
-            await _manager.StopWebServiceAsync();
+            await _manager.StopWebServiceAsync().WaitAsync(CleanupTimeout);
         }
-        catch (FoundryLocalException)
+        catch (Exception e) when (e is FoundryLocalException or TimeoutException)
         {
         }
 
@@ -223,18 +255,19 @@ public sealed class FoundryLocalBackend : IAsyncDisposable
             cancellationToken);
 
     /// <summary>
-    /// After a failure: did Foundry's host end? Once it has, every SDK call fails at once with a
+    /// Did Foundry's host end, or stop answering? Once it has ended, every SDK call fails at once with a
     /// <see cref="FoundryLocalException"/> (the pipe to the host is broken, Windows error 109); while it runs, this
-    /// question is answered.
+    /// question is answered within <see cref="HostAnswerTimeout"/>. A host that does not answer (e.g. the machine is
+    /// paging) counts as stopped: nothing more can be done with it.
     /// </summary>
     private static async Task<bool> HostStoppedAsync(IModel variant)
     {
         try
         {
-            await variant.IsLoadedAsync();
+            await variant.IsLoadedAsync().WaitAsync(HostAnswerTimeout);
             return false;
         }
-        catch (FoundryLocalException)
+        catch (Exception e) when (e is FoundryLocalException or TimeoutException)
         {
             return true;
         }
@@ -244,14 +277,26 @@ public sealed class FoundryLocalBackend : IAsyncDisposable
     {
         try
         {
-            if (await variant.IsLoadedAsync())
+            if (await variant.IsLoadedAsync().WaitAsync(HostAnswerTimeout))
             {
-                await variant.UnloadAsync();
+                await variant.UnloadAsync().WaitAsync(CleanupTimeout);
             }
         }
-        catch (FoundryLocalException)
+        catch (Exception e) when (e is FoundryLocalException or TimeoutException)
         {
-            // The host is gone, and the model's memory with it.
+            // The host is gone (and the model's memory with it), or not answering: go on without waiting for it.
+        }
+    }
+
+    /// <summary>
+    /// Says so when <see cref="VariantMemory"/> could not write its file: starting still works, but the next start
+    /// will not know what happened on this one.
+    /// </summary>
+    private static void ReportUnsaved(bool saved, VariantMemory memory, IProgress<BackendProgress>? progress)
+    {
+        if (!saved)
+        {
+            Report(progress, $"Could not write {memory.FilePath}: the next start will not know which variant worked here");
         }
     }
 
@@ -338,12 +383,16 @@ public sealed class FoundryLocalBackend : IAsyncDisposable
     /// Says which variant crashed Foundry's host, what LogLens does about it, and how to try it again anyway. Earlier
     /// variants that failed without a crash are listed too.
     /// </summary>
-    internal static string HostCrashed(VariantCandidate crashed, IReadOnlyList<(VariantCandidate Variant, string Reason)> failures)
+    /// <param name="unsavedMemoryPath">The memory file when the crash could not be written to it; null when it was.</param>
+    internal static string HostCrashed(
+        VariantCandidate crashed, IReadOnlyList<(VariantCandidate Variant, string Reason)> failures, string? unsavedMemoryPath = null)
     {
         var lines = new List<string>
         {
             $"Foundry Local's host stopped while starting {crashed.Id} on {Describe(crashed)}.",
-            "LogLens remembers this and tries other variants first on the next start.",
+            unsavedMemoryPath is null
+                ? "LogLens remembers this and tries other variants first on the next start."
+                : $"LogLens could not write this to {unsavedMemoryPath}, so the next start may try this variant first again.",
             $"To try this one again, set {FoundryLocalSettings.ModelEnvironmentVariable}={crashed.Id}.",
         };
         lines.AddRange(failures.Select(f => $"  {f.Variant.Id}: failed: {f.Reason}"));
@@ -402,4 +451,5 @@ public sealed record FoundryLocalSettings(
 public sealed record BackendProgress(string Step, double? Percent);
 
 /// <summary>Foundry Local could not provide a model; the message lists why for each variant.</summary>
-public sealed class FoundryLocalUnavailableException(string message) : Exception(message);
+public sealed class FoundryLocalUnavailableException(string message, Exception? innerException = null)
+    : Exception(message, innerException);
