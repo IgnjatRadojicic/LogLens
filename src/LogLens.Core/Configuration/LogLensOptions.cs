@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using LogLens.Core.Exceptions;
 
 namespace LogLens.Core.Configuration;
@@ -14,7 +15,7 @@ namespace LogLens.Core.Configuration;
 /// }
 /// </code>
 /// </summary>
-public sealed record LogLensOptions
+public sealed partial record LogLensOptions
 {
     public const string FileName = "loglens.json";
 
@@ -64,6 +65,7 @@ public sealed record LogLensOptions
     public static LogLensOptions Default { get; } = new();
 
     /// <summary>Defaults plus the file at <paramref name="path"/>; just the defaults when the file does not exist.</summary>
+    /// <exception cref="InvalidDataException">The file is not valid JSON or is empty; the message names the file.</exception>
     public static LogLensOptions Load(string path)
     {
         if (!File.Exists(path))
@@ -71,8 +73,20 @@ public sealed record LogLensOptions
             return Default;
         }
 
-        var file = JsonSerializer.Deserialize<OptionsFile>(File.ReadAllText(path), JsonOptions)
-            ?? throw new InvalidDataException($"{path} is empty.");
+        OptionsFile? file;
+        try
+        {
+            file = JsonSerializer.Deserialize(File.ReadAllText(path), OptionsJson.Default.OptionsFile);
+        }
+        catch (JsonException e)
+        {
+            throw new InvalidDataException($"{path} is not valid JSON: {e.Message}", e);
+        }
+
+        if (file is null)
+        {
+            throw new InvalidDataException($"{path} is empty.");
+        }
 
         return Default with
         {
@@ -94,17 +108,18 @@ public sealed record LogLensOptions
         return merged;
     }
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNameCaseInsensitive = true,
-        ReadCommentHandling = JsonCommentHandling.Skip,
-        AllowTrailingCommas = true,
-    };
-
     /// <summary>The file as written: every field optional.</summary>
     private sealed record OptionsFile(
         List<string>? AppPrefixes,
         List<string>? LibraryPrefixes,
         Dictionary<string, string>? SqlStates,
         Dictionary<string, string>? Hints);
+
+    /// <summary>
+    /// The JSON code for <see cref="OptionsFile"/>, generated at build time like VariantMemory's, so it also works in
+    /// trimmed and AOT builds. Comments, trailing commas and field names in any case are allowed.
+    /// </summary>
+    [JsonSourceGenerationOptions(PropertyNameCaseInsensitive = true, ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true)]
+    [JsonSerializable(typeof(OptionsFile))]
+    private sealed partial class OptionsJson : JsonSerializerContext;
 }

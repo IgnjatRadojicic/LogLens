@@ -9,8 +9,12 @@ public sealed class LogReader
     /// <summary>How many non-blank lines detection looks at.</summary>
     public const int DetectionSampleSize = 50;
 
-    /// <summary>How many earlier events go into <see cref="LogEvent.ContextBefore"/>.</summary>
-    public const int ContextSize = 5;
+    /// <summary>
+    /// How many earlier events go into <see cref="LogEvent.ContextBefore"/>. More than the prompt shows: requests run
+    /// side by side, so the lines that belong to a failure (those with its order id, GUID, email...) may be further
+    /// back, and the prompt picks those.
+    /// </summary>
+    public const int ContextSize = 15;
 
     public LogReader(ExceptionParser? parser = null)
     {

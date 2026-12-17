@@ -18,9 +18,9 @@ public sealed record LogEvent(
     ExceptionInfo? Exception)
 {
     /// <summary>
-    /// Up to 5 events logged just before this one, one line each (level, category, first message line). Only filled
-    /// for events that get grouped (an exception, or Warning and above): it is what the model reads as "what happened
-    /// just before".
+    /// Up to <see cref="LogReader.ContextSize"/> events logged just before this one, one line each (level, category,
+    /// first message line). Only filled for events that get grouped (an exception, or Warning and above): the model
+    /// reads the ones that share a value with this event as "what happened just before".
     /// </summary>
     public IReadOnlyList<string> ContextBefore { get; init; } = [];
 

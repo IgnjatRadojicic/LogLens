@@ -7,15 +7,29 @@ namespace LogLens.Core.Exceptions;
 /// </summary>
 public sealed class InAppClassifier
 {
+    /// <summary>
+    /// Common .NET libraries. Besides marking their frames, the list keeps the app-namespace guess away from the ones
+    /// that log under their own names (MassTransit, Quartz, Duende...). More go in <c>loglens.json</c>'s
+    /// <c>libraryPrefixes</c>.
+    /// </summary>
     public static readonly IReadOnlyList<string> DefaultLibraryPrefixes =
     [
         "System.",
         "Microsoft.",
-        "Npgsql.",
-        "Hangfire.",
-        "Serilog.",
-        "NLog.",
         "lambda_method", // frames of compiled expression trees: "at lambda_method12(Closure, ...)"
+
+        // Data access and messaging
+        "Npgsql.", "MySqlConnector.", "Pomelo.", "Oracle.", "Dapper.", "StackExchange.", "RabbitMQ.", "Confluent.", "MassTransit.",
+
+        // Jobs, logging, resilience
+        "Hangfire.", "Quartz.", "Serilog.", "NLog.", "Polly.", "OpenTelemetry.",
+
+        // Identity and cloud SDKs
+        "Duende.", "IdentityServer4.", "OpenIddict.", "Azure.", "Amazon.", "Google.", "Grpc.",
+
+        // Everyday helpers
+        "Newtonsoft.", "AutoMapper.", "MediatR.", "FluentValidation.", "Swashbuckle.", "Castle.", "Autofac.", "Refit.",
+        "RestSharp.", "MailKit.", "MimeKit.", "Stripe.", "Elastic.",
     ];
 
     public static InAppClassifier Default { get; } = new(DefaultLibraryPrefixes);

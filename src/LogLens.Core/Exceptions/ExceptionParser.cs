@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace LogLens.Core.Exceptions;
@@ -89,7 +90,7 @@ public sealed partial class ExceptionParser(InAppClassifier? classifier = null)
             method,
             match.Groups["params"].Value,
             match.Groups["file"].Success ? match.Groups["file"].Value : null,
-            match.Groups["line"].Success ? int.Parse(match.Groups["line"].Value) : null,
+            int.TryParse(match.Groups["line"].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out var lineNumber) ? lineNumber : null,
             classifier.IsInApp(method));
         return true;
     }

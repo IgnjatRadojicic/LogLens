@@ -29,7 +29,10 @@ public sealed partial class ILoggerSystemdFormat(EventFactory events) : HeaderLi
             match.Groups["category"].Value,
             Unflatten(match.Groups["rest"].Value))
         {
-            EventId = int.Parse(match.Groups["eventId"].Value, System.Globalization.CultureInfo.InvariantCulture),
+            EventId = int.TryParse(
+                match.Groups["eventId"].ValueSpan, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var eventId)
+                ? eventId
+                : null,
         };
         return true;
     }

@@ -25,7 +25,7 @@ namespace LogLens.Core.Logs.Formats;
 /// </remarks>
 public sealed partial class FallbackFormat(ExceptionParser parser) : ILogFormat
 {
-    private const int ContextSize = 5;
+    private const int ContextSize = LogReader.ContextSize;
 
     /// <summary>How far into a line a level word may start and still be the line's level.</summary>
     public const int LevelWordReach = 40;
@@ -63,6 +63,7 @@ public sealed partial class FallbackFormat(ExceptionParser parser) : ILogFormat
 
                 yield return Create(startLine, lineBefore, exceptionLines, contextBefore);
                 exceptionLines = null;
+                lineBefore = null; // it was that exception's message: one right after it has none of its own
             }
 
             if (startsException)

@@ -26,6 +26,45 @@ public static partial class MessageNormalizer
     }
 
     /// <summary>
+    /// The values in a text, as written: what <see cref="Normalize"/> replaces that can tie one log line to another
+    /// (GUIDs, emails, quoted text, long hex runs, numbers), when it is 3 characters or longer. Small numbers ("attempt
+    /// 1 of 3") would tie everything together, and so would dates, times and HTTP status codes, which are left out.
+    /// </summary>
+    public static IReadOnlySet<string> Values(string text)
+    {
+        var values = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        text = CollapseJson(text);
+        text = DateTimeRegex().Replace(text, " ");
+        text = TimeRegex().Replace(text, " ");
+        text = Take(GuidRegex(), text, match => match.Value);
+        text = Take(EmailRegex(), text, match => match.Value);
+        text = Take(SingleQuotedRegex(), text, match => match.Value[1..^1].Trim());
+        text = Take(DoubleQuotedRegex(), text, match => match.Value[1..^1].Trim());
+        text = Take(HexRegex(), text, match => match.Value);
+        foreach (Match number in NumberRegex().Matches(text))
+        {
+            if (number.Value.Count(char.IsAsciiDigit) >= 3 && !IsStatusCode(text, number))
+            {
+                values.Add(number.Value);
+            }
+        }
+
+        return values;
+
+        // Collects the matches, then blanks them so that the next patterns do not find their parts again.
+        string Take(Regex regex, string current, Func<Match, string> value) =>
+            regex.Replace(current, match =>
+            {
+                if (value(match) is { Length: >= 3 } found)
+                {
+                    values.Add(found);
+                }
+
+                return " ";
+            });
+    }
+
+    /// <summary>
     /// An HTTP status code is part of the problem, not a value: "PayPal returned 404" and "PayPal returned 500" are
     /// two problems. A number counts as one when it is 100 to 599 and follows a word such as status, code,
     /// returned, HTTP or success (.NET's "Response status code does not indicate success: 404").

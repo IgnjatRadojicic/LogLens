@@ -47,6 +47,16 @@ public sealed class Grouper
                 continue;
             }
 
+            // A duplicate joins the group of the event it repeats: its own fingerprint can differ (the EF handler
+            // reads the exception's data, which one logger may leave out), and must not start a group of none.
+            var signature = logEvent.Exception is { } exception ? Signature(exception) : null;
+            if (signature is not null && last is not null && IsDuplicate(last, logEvent, signature, index))
+            {
+                groups[last.GroupKey].AddDuplicate(logEvent);
+                duplicates++;
+                continue;
+            }
+
             var fingerprint = Fingerprint.For(logEvent, Handlers);
             if (!groups.TryGetValue(fingerprint.Key, out var group))
             {
@@ -54,17 +64,9 @@ public sealed class Grouper
                 groups.Add(fingerprint.Key, group);
             }
 
-            if (logEvent.Exception is { } exception)
+            if (signature is not null)
             {
-                var signature = Signature(exception);
-                if (last is not null && IsDuplicate(last, logEvent, signature, index))
-                {
-                    group.AddDuplicate(logEvent);
-                    duplicates++;
-                    continue;
-                }
-
-                last = new LastException(signature, logEvent.Category, logEvent.Timestamp, index);
+                last = new LastException(signature, logEvent.Category, logEvent.Timestamp, index, fingerprint.Key);
             }
 
             group.Add(logEvent, Handlers);
@@ -120,7 +122,7 @@ public sealed class Grouper
         }
     }
 
-    private sealed record LastException(string Signature, string? Category, DateTimeOffset? Timestamp, int Index);
+    private sealed record LastException(string Signature, string? Category, DateTimeOffset? Timestamp, int Index, string GroupKey);
 
     /// <summary>The mutable side of an <see cref="ErrorGroup"/> while events are still coming in.</summary>
     private sealed class GroupBuilder(Fingerprint fingerprint, LogEvent example)

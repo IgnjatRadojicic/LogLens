@@ -32,7 +32,7 @@ public sealed partial class ILoggerSimpleFormat(EventFactory events) : HeaderLin
             match.Groups["category"].Value,
             match.Groups["message"].Success ? [match.Groups["message"].Value] : [])
         {
-            EventId = int.Parse(match.Groups["eventId"].Value, CultureInfo.InvariantCulture),
+            EventId = int.TryParse(match.Groups["eventId"].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out var eventId) ? eventId : null,
         };
         return true;
     }
