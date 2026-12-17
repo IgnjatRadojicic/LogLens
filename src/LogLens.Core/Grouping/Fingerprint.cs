@@ -61,12 +61,20 @@ public sealed record Fingerprint(FingerprintKind Kind, string Key)
     /// failed) and moving outwards. Line numbers are left out so a rebuild does not split a group. Without in-app
     /// frames, the library frames; without any frames, the innermost message with its values replaced.
     /// </summary>
+    /// <remarks>
+    /// An AggregateException's own frames are left out: they only say where <c>Task.WaitAll</c> or <c>.Wait()</c> was
+    /// called, and NLog drops them (it writes <c>AggregateException.Flatten()</c>, a copy that was never thrown), so
+    /// the same failure would get one key from NLog and another from every other format.
+    /// </remarks>
     internal static IEnumerable<string> FramesNearestTheCause(ExceptionInfo exception)
     {
         var chain = new List<ExceptionInfo>();
         for (var current = exception; current is not null; current = current.Inner)
         {
-            chain.Add(current);
+            if (current.Type != AggregateExceptionType)
+            {
+                chain.Add(current);
+            }
         }
 
         chain.Reverse();
@@ -80,6 +88,8 @@ public sealed record Fingerprint(FingerprintKind Kind, string Key)
         var library = chain.SelectMany(e => e.Frames).Select(f => f.Method).Distinct().Take(FrameCount).ToList();
         return library.Count > 0 ? library : [MessageNormalizer.Normalize(exception.Innermost.Message)];
     }
+
+    private const string AggregateExceptionType = "System.AggregateException";
 
     private static string Join(IEnumerable<string> parts) => string.Join(" | ", parts);
 }
