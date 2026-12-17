@@ -1,0 +1,189 @@
+using LogLens.AI.Explaining;
+using LogLens.Core;
+using LogLens.Core.Exceptions;
+using LogLens.Core.Grouping;
+using LogLens.Core.Logs;
+using Microsoft.Extensions.AI;
+
+namespace LogLens.Tests.AI;
+
+/// <summary>
+/// The prompt for the sample groups (the fake app's run), plus hand-made groups for the size limits.
+/// </summary>
+public class ProblemPromptTests
+{
+    private static readonly IReadOnlyList<ErrorGroup> SampleGroups =
+        new LogAnalyzer().AnalyzeFile(Samples.Path("serilog-compact.clef")).Grouping.Groups;
+
+    private static string SampleText(string exceptionType) =>
+        ProblemPrompt.For(SampleGroups.Single(g => g.Example.Exception?.Type == exceptionType))[1].Text;
+
+    private static string[] Lines(string text) => text.Split(Environment.NewLine);
+
+    [Fact]
+    public void The_instructions_ask_for_every_field_and_offer_every_category()
+    {
+        var instructions = ProblemPrompt.Instructions;
+
+        string[] fields = ["title", "kind", "category", "severity", "whatHappened", "likelyCause", "suggestedFix", "confidence"];
+        Assert.All(fields, field => Assert.Contains($"\"{field}\"", instructions, StringComparison.Ordinal));
+        Assert.All(Explanation.Categories, category => Assert.Contains($"\"{category}\"", instructions, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void The_model_gets_the_instructions_then_the_problem()
+    {
+        var messages = ProblemPrompt.For(SampleGroups[0]);
+
+        Assert.Equal([ChatRole.System, ChatRole.User], messages.Select(m => m.Role));
+        Assert.Equal(ProblemPrompt.Instructions, messages[0].Text);
+        Assert.StartsWith("Problem group: exception", messages[1].Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Every_sample_group_fits_the_budget_without_cutting()
+    {
+        foreach (var group in SampleGroups)
+        {
+            var messages = ProblemPrompt.For(group);
+
+            Assert.True(ProblemPrompt.EstimateTokens(messages[0].Text) + ProblemPrompt.EstimateTokens(messages[1].Text) <= ProblemPrompt.PromptTokenBudget);
+            Assert.DoesNotContain("(cut to fit)", messages[1].Text, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void An_exception_group_shows_the_chain_the_facts_and_only_the_apps_frames()
+    {
+        var text = SampleText("Microsoft.EntityFrameworkCore.DbUpdateException");
+        var lines = Lines(text);
+
+        Assert.Contains("Exception chain:", lines);
+        Assert.Contains(lines, l => l.StartsWith("  -> Npgsql.PostgresException: 23505: duplicate key value", StringComparison.Ordinal));
+        Assert.Contains(lines, l => l.StartsWith("- PostgreSQL error 23505 (unique_violation", StringComparison.Ordinal));
+        Assert.Contains(lines, l => l.StartsWith("- Microsoft.EntityFrameworkCore.DbUpdateException: The real cause", StringComparison.Ordinal));
+
+        var frames = lines.Where(l => l.StartsWith("  at ", StringComparison.Ordinal)).ToList();
+        Assert.NotEmpty(frames);
+        Assert.All(frames, frame => Assert.StartsWith("  at SampleApp.", frame, StringComparison.Ordinal));
+        Assert.Equal("  at SampleApp.Users.UserRepository.ExecuteInsert(String email) in Users.cs:line 22", frames[0]);
+    }
+
+    [Fact]
+    public void Exception_data_already_in_the_message_is_left_out()
+    {
+        var lines = Lines(SampleText("Microsoft.EntityFrameworkCore.DbUpdateException"));
+
+        Assert.Contains("     data: Severity=ERROR, SchemaName=public", lines);
+    }
+
+    [Fact]
+    public void A_message_that_reads_like_its_pattern_is_not_repeated()
+    {
+        var lines = Lines(SampleText("System.InvalidOperationException"));
+
+        Assert.Contains("Message pattern: Settings could not be loaded, falling back to defaults", lines);
+        Assert.DoesNotContain("Message:", lines);
+    }
+
+    [Fact]
+    public void An_aggregate_exception_shows_its_other_inner_exceptions()
+    {
+        var lines = Lines(SampleText("System.AggregateException"));
+
+        Assert.Contains("     also inside: System.IO.InvalidDataException: Refund row 17 has an unknown currency 'XYZ'.", lines);
+        Assert.Contains("  -> System.TimeoutException: The operation has timed out while reading sales from the warehouse API.", lines);
+    }
+
+    [Fact]
+    public void A_group_without_an_exception_shows_its_message_and_what_came_before()
+    {
+        var text = ProblemPrompt.For(SampleGroups.Single(g => g.Example.Exception is null))[1].Text;
+        var lines = Lines(text);
+
+        Assert.Equal("Problem group: logged message, no exception", lines[0]);
+        Assert.Contains("Level: Warning (highest seen)", lines);
+        Assert.Contains("Logged just before the first one:", lines);
+        Assert.DoesNotContain("Exception chain:", lines);
+    }
+
+    [Fact]
+    public void A_log_without_levels_says_so()
+    {
+        var group = new LogAnalyzer().AnalyzeFile(Samples.Path("plain-exception.txt")).Grouping.Groups[0];
+
+        Assert.Contains("Level: not written by this log format", Lines(ProblemPrompt.For(group)[1].Text));
+    }
+
+    [Fact]
+    public void Without_frames_from_the_app_the_top_library_frames_are_shown()
+    {
+        var exception = Exception("System.Net.Sockets.SocketException", "Connection refused",
+            [new FrameInfo("System.Net.Sockets.Socket.Connect", "EndPoint remoteEP", null, null, IsInApp: false)]);
+
+        var lines = Lines(ProblemPrompt.Describe(Group(exception), 500));
+
+        Assert.Contains("Top frames (none are from your app's code):", lines);
+        Assert.Contains("  at System.Net.Sockets.Socket.Connect(EndPoint remoteEP)", lines);
+    }
+
+    [Fact]
+    public void A_big_group_loses_context_and_frames_first_and_keeps_its_facts()
+    {
+        var frames = Enumerable.Range(1, 8)
+            .Select(i => new FrameInfo($"Shop.Api.Step{i}.Run", "", $"/src/Step{i}.cs", 10 + i, IsInApp: true)).ToList();
+        var context = Enumerable.Range(1, 5).Select(i => $"Information Shop.Api: step {i} {new string('x', 250)}").ToList();
+        var group = Group(Exception("System.InvalidOperationException", new string('m', 900), frames), context, facts: ["The fact that matters."]);
+
+        var generous = ProblemPrompt.Describe(group, 5000);
+        var tight = ProblemPrompt.Describe(group, 200);
+
+        Assert.Equal(5, Lines(generous).Count(l => l.StartsWith("- Information", StringComparison.Ordinal)));
+        Assert.Equal(5, Lines(generous).Count(l => l.StartsWith("  at ", StringComparison.Ordinal)));
+        Assert.True(ProblemPrompt.EstimateTokens(tight) <= 200);
+        Assert.DoesNotContain("Logged just before", tight, StringComparison.Ordinal);
+        Assert.InRange(Lines(tight).Count(l => l.StartsWith("  at ", StringComparison.Ordinal)), 1, 2);
+        Assert.Contains("- The fact that matters.", Lines(tight));
+        Assert.DoesNotContain("(cut to fit)", tight, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_group_too_big_for_the_smallest_limits_is_cut_at_the_end()
+    {
+        var facts = Enumerable.Range(1, 20).Select(i => $"Fact {i}: {new string('f', 100)}").ToList();
+        var group = Group(Exception("System.Exception", "boom", []), facts: facts);
+
+        var text = ProblemPrompt.Describe(group, 200);
+
+        Assert.True(ProblemPrompt.EstimateTokens(text) <= 200);
+        Assert.StartsWith("Problem group: exception", text, StringComparison.Ordinal);
+        Assert.EndsWith("(cut to fit)", text, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("a\r\n\r\n   b\tc ", 100, "a b c")]
+    [InlineData("abcdefghij", 10, "abcdefghij")]
+    [InlineData("abcdefghij", 5, "abcd…")]
+    [InlineData("abc defghij", 5, "abc…")]
+    public void Cut_makes_one_line_of_at_most_the_given_length(string text, int max, string expected) =>
+        Assert.Equal(expected, ProblemPrompt.Cut(text, max));
+
+    [Fact]
+    public void A_budget_too_small_for_any_description_is_a_programming_error() =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => ProblemPrompt.Describe(SampleGroups[0], 10));
+
+    private static ExceptionInfo Exception(string type, string message, IReadOnlyList<FrameInfo> frames) =>
+        new(type, message, frames, Inner: null, AggregateInners: [], Data: new Dictionary<string, string>());
+
+    private static ErrorGroup Group(ExceptionInfo exception, IReadOnlyList<string>? context = null, IReadOnlyList<string>? facts = null)
+    {
+        var example = new LogEvent(1, null, LogSeverity.Error, "Shop.Api.Handler", "Request failed", exception)
+        {
+            ContextBefore = context ?? [],
+        };
+        return new ErrorGroup(
+            new Fingerprint(FingerprintKind.Exception, "test"), example, Count: 1, LogSeverity.Error, FirstSeen: null, LastSeen: null,
+            FirstLine: 1, LastLine: 1, Categories: ["Shop.Api.Handler"], Messages: ["Request failed"], Facts: facts ?? [], Hints: [],
+            DuplicatesSkipped: 0);
+    }
+}
