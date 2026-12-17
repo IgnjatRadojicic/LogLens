@@ -18,7 +18,7 @@ public enum FingerprintKind
     /// <summary>Level, category and the message template, where the format keeps it.</summary>
     Template,
 
-    /// <summary>Level, category and the message with its values replaced (<see cref="MessageNormalizer"/>).</summary>
+    /// <summary>Level, category and the message with its values replaced (<see cref="MessageNormalizer.Shape"/>).</summary>
     Message,
 }
 
@@ -36,11 +36,18 @@ public sealed record Fingerprint(FingerprintKind Kind, string Key)
         logEvent.Exception is not null || logEvent.Level >= LogSeverity.Warning;
 
     /// <summary>The most stable key the event offers: exception, then EventId, then template, then normalized message.</summary>
-    public static Fingerprint For(LogEvent logEvent, IReadOnlyList<IGroupHandler> handlers)
+    /// <param name="connectionFailures">
+    /// Innermost exception types that mean a server could not be reached: keyed by that exception and its message
+    /// (which names the server), not by the frames, so every caller of a server that is down lands in one group.
+    /// </param>
+    public static Fingerprint For(LogEvent logEvent, IReadOnlyList<IGroupHandler> handlers, IReadOnlyCollection<string>? connectionFailures = null)
     {
         if (logEvent.Exception is { } exception)
         {
-            IEnumerable<string> parts = [exception.Type, exception.Innermost.Type, .. FramesNearestTheCause(exception)];
+            var innermost = exception.Innermost;
+            IEnumerable<string> parts = connectionFailures?.Contains(innermost.Type) == true
+                ? [ConnectionFailurePart, innermost.Type, MessageNormalizer.Normalize(innermost.Message)]
+                : [exception.Type, innermost.Type, .. FramesNearestTheCause(exception)];
             return new Fingerprint(FingerprintKind.Exception, Join(parts.Concat(handlers.SelectMany(h => h.FingerprintParts(logEvent)))));
         }
 
@@ -53,7 +60,7 @@ public sealed record Fingerprint(FingerprintKind Kind, string Key)
         var category = logEvent.Category ?? "";
         return logEvent.MessageTemplate is { } template
             ? new Fingerprint(FingerprintKind.Template, Join([level, category, template]))
-            : new Fingerprint(FingerprintKind.Message, Join([level, category, MessageNormalizer.Normalize(logEvent.Message)]));
+            : new Fingerprint(FingerprintKind.Message, Join([level, category, MessageNormalizer.Shape(logEvent.Message)]));
     }
 
     /// <summary>
@@ -68,6 +75,24 @@ public sealed record Fingerprint(FingerprintKind Kind, string Key)
     /// </remarks>
     internal static IEnumerable<string> FramesNearestTheCause(ExceptionInfo exception)
     {
+        var chain = InnermostFirst(exception);
+        var inApp = chain.SelectMany(e => e.InAppFrames).Select(f => f.Method).Distinct().Take(FrameCount).ToList();
+        if (inApp.Count > 0)
+        {
+            return inApp;
+        }
+
+        var library = chain.SelectMany(e => e.Frames).Select(f => f.Method).Distinct().Take(FrameCount).ToList();
+        return library.Count > 0 ? library : [MessageNormalizer.Normalize(exception.Innermost.Message)];
+    }
+
+    /// <summary>The app's method nearest to where the exception was thrown; null when no frame is the app's.</summary>
+    public static string? NearestAppMethod(ExceptionInfo exception) =>
+        InnermostFirst(exception).SelectMany(e => e.InAppFrames).Select(f => f.Method).FirstOrDefault();
+
+    /// <summary>The exception chain from the innermost exception outwards, without AggregateExceptions' own frames.</summary>
+    private static List<ExceptionInfo> InnermostFirst(ExceptionInfo exception)
+    {
         var chain = new List<ExceptionInfo>();
         for (var current = exception; current is not null; current = current.Inner)
         {
@@ -78,16 +103,10 @@ public sealed record Fingerprint(FingerprintKind Kind, string Key)
         }
 
         chain.Reverse();
-
-        var inApp = chain.SelectMany(e => e.InAppFrames).Select(f => f.Method).Distinct().Take(FrameCount).ToList();
-        if (inApp.Count > 0)
-        {
-            return inApp;
-        }
-
-        var library = chain.SelectMany(e => e.Frames).Select(f => f.Method).Distinct().Take(FrameCount).ToList();
-        return library.Count > 0 ? library : [MessageNormalizer.Normalize(exception.Innermost.Message)];
+        return chain;
     }
+
+    private const string ConnectionFailurePart = "connection failure";
 
     private const string AggregateExceptionType = "System.AggregateException";
 

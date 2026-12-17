@@ -28,7 +28,17 @@ public sealed record ErrorGroup(
     IReadOnlyList<string> Messages,
     IReadOnlyList<string> Facts,
     IReadOnlyList<string> Hints,
-    int DuplicatesSkipped);
+    int DuplicatesSkipped)
+{
+    /// <summary>The most places a group keeps.</summary>
+    public const int MaxPlaces = 5;
+
+    /// <summary>
+    /// The app's methods nearest to where the exception was thrown, in the order first seen, up to
+    /// <see cref="MaxPlaces"/>. More than one when a connection failure was hit from several callers.
+    /// </summary>
+    public IReadOnlyList<string> Places { get; init; } = [];
+}
 
 /// <param name="Groups">Most severe first, then most frequent, then first seen.</param>
 /// <param name="EventCount">All events read.</param>

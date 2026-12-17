@@ -26,6 +26,35 @@ public static partial class MessageNormalizer
     }
 
     /// <summary>
+    /// The key of a failure logged without an exception: <see cref="Normalize"/>, then every word that still looks
+    /// like a value becomes <c>{*}</c>, so <c>Rate limit hit on /api/auth/login by ip:::1</c> and <c>... on
+    /// /api/auth/refresh by u:{guid}</c> share <c>Rate limit hit on {*} by {*}</c>. A value-like word has a
+    /// <c>/ \ : @ .</c> inside, or a digit, unless it is a plain name such as <c>Http2</c>. Plain words stay, so
+    /// "send email" and "send sms" are two problems, and so do the status codes <see cref="Normalize"/> keeps.
+    /// </summary>
+    public static string Shape(string message) =>
+        string.Join(' ', Normalize(message).Split(' ').Select(ShapeWord));
+
+    private static string ShapeWord(string word)
+    {
+        var core = word.Trim(WordEdges);
+        var isPlaceholder = core.Length > 2 && core[0] == '{' && core[^1] == '}' && core.IndexOfAny(['{', '}'], 1, core.Length - 2) < 0;
+        if (core.Length == 0 || isPlaceholder || core.All(char.IsAsciiDigit) || !LooksLikeValue(core))
+        {
+            return word;
+        }
+
+        var start = word.IndexOf(core, StringComparison.Ordinal);
+        return string.Concat(word.AsSpan(0, start), "{*}", word.AsSpan(start + core.Length));
+    }
+
+    private static bool LooksLikeValue(string word) =>
+        word.IndexOfAny(['/', '\\', ':', '@', '.']) >= 0
+        || (word.Any(char.IsAsciiDigit) && !PlainNameRegex().IsMatch(word));
+
+    private static readonly char[] WordEdges = ['.', ',', ';', ':', '!', '?', '(', ')', '[', ']', '\'', '"'];
+
+    /// <summary>
     /// The values in a text, as written: what <see cref="Normalize"/> replaces that can tie one log line to another
     /// (GUIDs, emails, quoted text, long hex runs, numbers), when it is 3 characters or longer. Small numbers ("attempt
     /// 1 of 3") would tie everything together, and so would dates, times and HTTP status codes, which are left out.
@@ -184,4 +213,7 @@ public static partial class MessageNormalizer
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex WhitespaceRegex();
+
+    [GeneratedRegex(@"^[A-Za-z][A-Za-z0-9_]*$")]
+    private static partial Regex PlainNameRegex();
 }

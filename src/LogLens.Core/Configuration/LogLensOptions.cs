@@ -11,7 +11,8 @@ namespace LogLens.Core.Configuration;
 ///   "appPrefixes": ["Plantitask."],          // replaces the guess from the log's categories
 ///   "libraryPrefixes": ["PayPalCheckoutSdk."], // added to the built-in list
 ///   "sqlStates": { "P0001": "raise_exception: a database function raised an error" },
-///   "hints": { "Plantitask.Core.QuotaExceededException": "Expected when a free user hits the plan limit." }
+///   "hints": { "Plantitask.Core.QuotaExceededException": "Expected when a free user hits the plan limit." },
+///   "connectionFailures": ["RabbitMQ.Client.Exceptions.ConnectFailureException"] // added to the built-in list
 /// }
 /// </code>
 /// </summary>
@@ -29,6 +30,13 @@ public sealed partial record LogLensOptions
 
     /// <summary>Advice for the model, by exception type: added to every group whose exception chain has that type.</summary>
     public IReadOnlyDictionary<string, string> Hints { get; init; } = DefaultHints;
+
+    /// <summary>
+    /// Exception types that mean a server could not be reached. When one is the innermost exception, the group is
+    /// keyed by it and its message (the server), not by the app's frames: one outage is one problem, whichever
+    /// method called the server.
+    /// </summary>
+    public IReadOnlyList<string> ConnectionFailures { get; init; } = DefaultConnectionFailures;
 
     public static readonly IReadOnlyDictionary<string, string> DefaultSqlStates = new Dictionary<string, string>
     {
@@ -60,6 +68,16 @@ public sealed partial record LogLensOptions
         ["System.Net.Http.HttpRequestException"] =
             "A call to another service failed; the status code or socket error says whether it is that service or the network.",
     };
+
+    /// <summary>
+    /// Npgsql, HttpClient and most clients wrap a SocketException, so it covers them. HttpRequestException itself is
+    /// not here: a 404 or 500 is about the call that got it, and a timeout names no server.
+    /// </summary>
+    public static readonly IReadOnlyList<string> DefaultConnectionFailures =
+    [
+        "System.Net.Sockets.SocketException",
+        "StackExchange.Redis.RedisConnectionException",
+    ];
 
     // Declared after the default dictionaries on purpose: static members initialize in the order they are written.
     public static LogLensOptions Default { get; } = new();
@@ -94,6 +112,7 @@ public sealed partial record LogLensOptions
             LibraryPrefixes = [.. Default.LibraryPrefixes, .. file.LibraryPrefixes ?? []],
             SqlStates = Merge(Default.SqlStates, file.SqlStates),
             Hints = Merge(Default.Hints, file.Hints),
+            ConnectionFailures = [.. Default.ConnectionFailures.Union(file.ConnectionFailures ?? [], StringComparer.Ordinal)],
         };
     }
 
@@ -113,7 +132,8 @@ public sealed partial record LogLensOptions
         List<string>? AppPrefixes,
         List<string>? LibraryPrefixes,
         Dictionary<string, string>? SqlStates,
-        Dictionary<string, string>? Hints);
+        Dictionary<string, string>? Hints,
+        List<string>? ConnectionFailures);
 
     /// <summary>
     /// The JSON code for <see cref="OptionsFile"/>, generated at build time like VariantMemory's, so it also works in

@@ -1,4 +1,3 @@
-using System.Text;
 using LogLens.Core.Configuration;
 using LogLens.Core.Exceptions;
 using LogLens.Core.Grouping.Handlers;
@@ -27,7 +26,10 @@ public sealed class Grouper
     {
         _options = options ?? LogLensOptions.Default;
         Handlers = [new EfNpgsqlHandler(_options.SqlStates), new HttpStatusHandler(), new HangfireHandler()];
+        _connectionFailures = _options.ConnectionFailures.ToHashSet(StringComparer.Ordinal);
     }
+
+    private readonly HashSet<string> _connectionFailures;
 
     public IReadOnlyList<IGroupHandler> Handlers { get; }
 
@@ -37,7 +39,10 @@ public sealed class Grouper
         var eventCount = 0;
         var grouped = 0;
         var duplicates = 0;
-        LastException? last = null;
+
+        // The latest exception waits here until the next one arrives, so that a fuller copy logged right after it
+        // can take its place. Only exceptions wait: no other event can land in an exception's group.
+        PendingException? pending = null;
 
         foreach (var logEvent in events)
         {
@@ -47,31 +52,24 @@ public sealed class Grouper
                 continue;
             }
 
-            // A duplicate joins the group of the event it repeats: its own fingerprint can differ (the EF handler
-            // reads the exception's data, which one logger may leave out), and must not start a group of none.
-            var signature = logEvent.Exception is { } exception ? Signature(exception) : null;
-            if (signature is not null && last is not null && IsDuplicate(last, logEvent, signature, index))
+            if (logEvent.Exception is null)
             {
-                groups[last.GroupKey].AddDuplicate(logEvent);
+                Add(logEvent);
+                continue;
+            }
+
+            if (pending is not null && pending.IsRepeatedBy(logEvent, index))
+            {
+                pending.Absorb(logEvent);
                 duplicates++;
                 continue;
             }
 
-            var fingerprint = Fingerprint.For(logEvent, Handlers);
-            if (!groups.TryGetValue(fingerprint.Key, out var group))
-            {
-                group = new GroupBuilder(fingerprint, logEvent);
-                groups.Add(fingerprint.Key, group);
-            }
-
-            if (signature is not null)
-            {
-                last = new LastException(signature, logEvent.Category, logEvent.Timestamp, index, fingerprint.Key);
-            }
-
-            group.Add(logEvent, Handlers);
-            grouped++;
+            Flush();
+            pending = new PendingException(logEvent, index);
         }
+
+        Flush();
 
         var result = groups.Values
             .Select(group => group.Build(_options.Hints))
@@ -80,54 +78,116 @@ public sealed class Grouper
             .ThenBy(group => group.FirstLine)
             .ToList();
         return new GroupingResult(result, eventCount, grouped, duplicates);
-    }
 
-    /// <summary>
-    /// The same exception logged again right away by another logger: ASP.NET Core's exception middleware and the
-    /// app's own exception handler often both log one unhandled exception. A repeat from the same logger is not a
-    /// duplicate: that is a retry or a second request failing the same way.
-    /// </summary>
-    private static bool IsDuplicate(LastException last, LogEvent logEvent, string signature, int index) =>
-        last.Signature == signature
-        && last.Category != logEvent.Category
-        && index - last.Index <= DuplicateWindowEvents
-        && (last.Timestamp is null || logEvent.Timestamp is null || (logEvent.Timestamp.Value - last.Timestamp.Value).Duration() <= DuplicateWindowTime);
-
-    /// <summary>Everything that makes two logged exceptions the same one: types, messages, frames with their lines.</summary>
-    internal static string Signature(ExceptionInfo exception)
-    {
-        var text = new StringBuilder();
-        Append(exception);
-        return text.ToString();
-
-        void Append(ExceptionInfo current)
+        GroupBuilder Add(LogEvent logEvent)
         {
-            text.Append(current.Type).Append('\n').Append(current.Message).Append('\n');
-            foreach (var frame in current.Frames)
+            var fingerprint = Fingerprint.For(logEvent, Handlers, _connectionFailures);
+            if (!groups.TryGetValue(fingerprint.Key, out var group))
             {
-                text.Append(frame.Method).Append(':').Append(frame.Line).Append('\n');
+                group = new GroupBuilder(fingerprint, logEvent);
+                groups.Add(fingerprint.Key, group);
             }
 
-            if (current.Inner is not null)
+            group.Add(logEvent, Handlers);
+            grouped++;
+            return group;
+        }
+
+        // A duplicate joins the group of the copy that was kept: its own fingerprint can differ (fewer frames, or no
+        // exception data for the EF handler), and must not start a group of none.
+        void Flush()
+        {
+            if (pending is null)
             {
-                text.Append("--->\n");
-                Append(current.Inner);
+                return;
             }
 
-            foreach (var inner in current.AggregateInners)
+            var group = Add(pending.Kept);
+            foreach (var duplicate in pending.Duplicates)
             {
-                text.Append("--->\n");
-                Append(inner);
+                group.AddDuplicate(duplicate);
             }
+
+            pending = null;
         }
     }
 
-    private sealed record LastException(string Signature, string? Category, DateTimeOffset? Timestamp, int Index, string GroupKey);
+    /// <summary>
+    /// Whether two logged exceptions are one failure: the same types and messages all down the chain, and at each
+    /// level one copy's frames are the start of the other's. A library that logs before it rethrows (EF Core on a
+    /// failed query or save) writes the frames up to itself; the app's later copy has those and the callers above.
+    /// </summary>
+    internal static bool SameFailure(ExceptionInfo a, ExceptionInfo b) =>
+        a.Type == b.Type
+        && a.Message == b.Message
+        && OneStartsTheOther(a.Frames, b.Frames)
+        && (a.Inner is null ? b.Inner is null : b.Inner is not null && SameFailure(a.Inner, b.Inner))
+        && a.AggregateInners.Count == b.AggregateInners.Count
+        && a.AggregateInners.Zip(b.AggregateInners).All(pair => SameFailure(pair.First, pair.Second));
+
+    private static bool OneStartsTheOther(IReadOnlyList<FrameInfo> a, IReadOnlyList<FrameInfo> b)
+    {
+        for (var i = 0; i < Math.Min(a.Count, b.Count); i++)
+        {
+            if (a[i].Method != b[i].Method || a[i].Line != b[i].Line)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static int FrameCount(ExceptionInfo exception) =>
+        exception.Frames.Count
+        + (exception.Inner is null ? 0 : FrameCount(exception.Inner))
+        + exception.AggregateInners.Sum(FrameCount);
+
+    /// <summary>
+    /// An exception that has not joined its group yet, with the copies of it logged right after. The copy with the
+    /// most frames is kept: it names the app's methods, which the fingerprint and the model need.
+    /// </summary>
+    private sealed class PendingException(LogEvent first, int index)
+    {
+        private readonly List<LogEvent> _duplicates = [];
+        private LogEvent? _kept;
+
+        public LogEvent Kept => _kept ?? first;
+
+        public IReadOnlyList<LogEvent> Duplicates => _duplicates;
+
+        /// <summary>
+        /// The same exception logged again right away by another logger: ASP.NET Core's exception middleware and the
+        /// app's own exception handler often both log one unhandled exception, and EF Core logs a failed query before
+        /// the app does. A repeat from the same logger is not a duplicate: that is a retry or a second request failing
+        /// the same way. Measured from the first copy.
+        /// </summary>
+        public bool IsRepeatedBy(LogEvent logEvent, int eventIndex) =>
+            logEvent.Category != first.Category
+            && eventIndex - index <= DuplicateWindowEvents
+            && (first.Timestamp is null || logEvent.Timestamp is null || (logEvent.Timestamp.Value - first.Timestamp.Value).Duration() <= DuplicateWindowTime)
+            && SameFailure(first.Exception!, logEvent.Exception!);
+
+        /// <summary>Keeps the copy with more frames; on a tie the earlier one, whose data may be fuller.</summary>
+        public void Absorb(LogEvent copy)
+        {
+            if (FrameCount(copy.Exception!) > FrameCount(Kept.Exception!))
+            {
+                _duplicates.Add(Kept);
+                _kept = copy;
+            }
+            else
+            {
+                _duplicates.Add(copy);
+            }
+        }
+    }
 
     /// <summary>The mutable side of an <see cref="ErrorGroup"/> while events are still coming in.</summary>
     private sealed class GroupBuilder(Fingerprint fingerprint, LogEvent example)
     {
         private readonly List<string> _categories = [];
+        private readonly List<string> _places = [];
         private readonly Dictionary<string, string> _messages = [];
         private readonly Dictionary<IGroupHandler, IGroupTracker> _trackers = [];
         private int _count;
@@ -153,6 +213,14 @@ public sealed class Grouper
             }
 
             AddCategory(logEvent);
+
+            if (logEvent.Exception is { } exception
+                && _places.Count < ErrorGroup.MaxPlaces
+                && Fingerprint.NearestAppMethod(exception) is { } place
+                && !_places.Contains(place))
+            {
+                _places.Add(place);
+            }
 
             if (logEvent.Message.Length > 0 && _messages.Count < MessageVariants)
             {
@@ -191,7 +259,10 @@ public sealed class Grouper
             [.. _messages.Values],
             [.. _trackers.Values.SelectMany(tracker => tracker.Facts())],
             [.. ExceptionTypes(example.Exception).Distinct().Where(hints.ContainsKey).Select(type => $"{type}: {hints[type]}")],
-            _duplicates);
+            _duplicates)
+        {
+            Places = _places,
+        };
 
         private void AddCategory(LogEvent logEvent)
         {

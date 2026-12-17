@@ -140,6 +140,12 @@ public static partial class ProblemPrompt
             AppendFrames(text, withFrames, limits.Frames);
         }
 
+        // Only a connection failure's group gathers several callers; the frames above are the first one's.
+        if (group.Places.Count > 1)
+        {
+            AppendList(text, $"The same failure came from {group.Places.Count} methods of your code:", group.Places);
+        }
+
         AppendContext(text, example, limits);
         return text.ToString().TrimEnd();
     }
