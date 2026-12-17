@@ -1,5 +1,6 @@
 using System.ClientModel;
 using System.ClientModel.Primitives;
+using LogLens.AI.Backends;
 using Microsoft.AI.Foundry.Local;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -36,7 +37,7 @@ namespace LogLens.AI.Foundry;
 /// live in <see cref="VariantChooser"/> and <see cref="VariantMemory"/>, which are tested without hardware.
 /// </para>
 /// </remarks>
-public sealed class FoundryLocalBackend : IAsyncDisposable
+public sealed class FoundryLocalBackend : IBackendSession
 {
     /// <summary>
     /// The most tokens one request may use, prompt and answer together. The web service reserves the KV cache for
@@ -73,6 +74,9 @@ public sealed class FoundryLocalBackend : IAsyncDisposable
 
     /// <summary>Which variant loaded: device and provider, for the CLI's and UI's "which model" line.</summary>
     public VariantCandidate Variant { get; }
+
+    /// <summary>E.g. <c>Phi-4-mini-instruct-generic-gpu:5 on GPU (WebGPU)</c>.</summary>
+    public string Description => $"{Variant.Id} on {Describe(Variant)}";
 
     /// <summary>
     /// Starts Foundry Local and loads the best variant of <see cref="FoundryLocalSettings.ModelAlias"/> this machine
