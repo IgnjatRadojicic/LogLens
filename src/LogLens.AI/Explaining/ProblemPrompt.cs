@@ -1,0 +1,263 @@
+using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
+using LogLens.Core.Exceptions;
+using LogLens.Core.Grouping;
+using Microsoft.Extensions.AI;
+
+namespace LogLens.AI.Explaining;
+
+/// <summary>
+/// Turns one problem group into the two messages the model gets: the instructions (<c>Prompts/explain.md</c>) and a
+/// short text describing the group. The model never sees the log file, other groups or library frames: only what
+/// helps it explain this one problem, within <see cref="PromptTokenBudget"/>.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The text is built with generous limits first (5 lines of context, 3 messages, 5 frames, 600 characters per
+/// message). When it is longer than the budget, it is built again with smaller limits, dropping the least useful
+/// parts first: context, then extra messages, then frames, then long message text. Facts and hints always stay:
+/// they are short and the most reliable part.
+/// </para>
+/// <para>
+/// Tokens are estimated as characters / 3. Real tokenizers average about 4 characters a token for English and a
+/// little over 3 for code and stack traces, so the estimate errs on the safe side.
+/// </para>
+/// </remarks>
+public static partial class ProblemPrompt
+{
+    /// <summary>
+    /// Instructions and problem text together, estimated. With the answer's limit (<c>ProblemExplainer</c>) it must
+    /// stay inside <see cref="Foundry.FoundryLocalBackend.TokenBudget"/>, the most one request may use on a 4 GB GPU.
+    /// </summary>
+    public const int PromptTokenBudget = 1500;
+
+    private const string ResourceName = "LogLens.AI.Explaining.Prompts.explain.md";
+
+    private static readonly Lazy<string> LazyInstructions = new(LoadInstructions);
+
+    /// <summary>From generous to minimal: the text is built with each in turn until it fits.</summary>
+    private static readonly Limits[] Steps =
+    [
+        new(ContextLines: 5, Messages: 3, Frames: 5, MessageChars: 600),
+        new(ContextLines: 3, Messages: 3, Frames: 4, MessageChars: 400),
+        new(ContextLines: 2, Messages: 2, Frames: 3, MessageChars: 300),
+        new(ContextLines: 0, Messages: 1, Frames: 2, MessageChars: 200),
+        new(ContextLines: 0, Messages: 1, Frames: 1, MessageChars: 120),
+    ];
+
+    /// <summary>The system message: <c>Prompts/explain.md</c>, built into this DLL.</summary>
+    public static string Instructions => LazyInstructions.Value;
+
+    /// <summary>The messages for one group: the instructions, then the group's description in the space left.</summary>
+    /// <param name="group">The problem group to describe.</param>
+    /// <param name="reservedTokens">
+    /// Room kept free inside <see cref="PromptTokenBudget"/> for text the caller adds to the user message, such as
+    /// <c>ProblemExplainer</c>'s retry note.
+    /// </param>
+    public static IReadOnlyList<ChatMessage> For(ErrorGroup group, int reservedTokens = 0) =>
+    [
+        new(ChatRole.System, Instructions),
+        new(ChatRole.User, Describe(group, PromptTokenBudget - EstimateTokens(Instructions) - reservedTokens)),
+    ];
+
+    /// <summary>
+    /// The group as text, within <paramref name="tokenBudget"/> estimated tokens. When even the smallest limits do
+    /// not fit, the text is cut at the end, where the least important parts are.
+    /// </summary>
+    public static string Describe(ErrorGroup group, int tokenBudget)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(tokenBudget, 50);
+
+        var text = "";
+        foreach (var limits in Steps)
+        {
+            text = Describe(group, limits);
+            if (EstimateTokens(text) <= tokenBudget)
+            {
+                return text;
+            }
+        }
+
+        const string cutNote = "\n(cut to fit)";
+        return text[..(tokenBudget * 3 - cutNote.Length)] + cutNote;
+    }
+
+    /// <summary>Characters / 3, rounded up: a safe estimate for English, code and stack traces.</summary>
+    public static int EstimateTokens(string text) => (text.Length + 2) / 3;
+
+    private static string Describe(ErrorGroup group, Limits limits)
+    {
+        var example = group.Example;
+        var text = new StringBuilder();
+
+        text.AppendLine(example.Exception is null ? "Problem group: logged message, no exception" : "Problem group: exception");
+        text.AppendLine(group.HighestLevel switch
+        {
+            null => "Level: not written by this log format",
+            { } level when group.Count > 1 => $"Level: {level} (highest seen)",
+            { } level => $"Level: {level}",
+        });
+
+        if (group.Categories.Count > 0)
+        {
+            var more = group.Categories.Count > 3 ? $" and {group.Categories.Count - 3} more" : "";
+            text.AppendLine($"Logged by: {string.Join(", ", group.Categories.Take(3))}{more}");
+        }
+
+        text.AppendLine(Occurrences(group));
+
+        if (example.MessageTemplate is { } template)
+        {
+            text.AppendLine($"Message pattern: {Cut(template, limits.MessageChars)}");
+        }
+
+        // A message without values reads exactly like its pattern: no need to send it twice.
+        var messages = group.Messages
+            .Where(m => !string.IsNullOrWhiteSpace(m) && m != example.MessageTemplate)
+            .Take(limits.Messages)
+            .ToList();
+        if (messages.Count > 0)
+        {
+            text.AppendLine(group.Messages.Count > 1 ? $"Messages ({messages.Count} that differ):" : "Message:");
+            messages.ForEach(m => text.AppendLine($"- {Cut(m, limits.MessageChars)}"));
+        }
+
+        if (example.Exception is { } exception)
+        {
+            AppendChain(text, exception, limits);
+        }
+
+        AppendList(text, "Facts:", group.Facts);
+        AppendList(text, "Hints:", group.Hints);
+
+        if (example.Exception is { } withFrames)
+        {
+            AppendFrames(text, withFrames, limits.Frames);
+        }
+
+        var context = example.ContextBefore.TakeLast(limits.ContextLines).ToList();
+        if (context.Count > 0)
+        {
+            text.AppendLine("Logged just before the first one:");
+            context.ForEach(line => text.AppendLine($"- {Cut(line, limits.MessageChars)}"));
+        }
+
+        return text.ToString().TrimEnd();
+    }
+
+    /// <summary>"Occurrences: 37, first 2026-12-15 09:14:02, last 2026-12-15 11:52:19", times as the log wrote them.</summary>
+    private static string Occurrences(ErrorGroup group)
+    {
+        var line = $"Occurrences: {group.Count}";
+        if (group.FirstSeen is { } first)
+        {
+            line += group.LastSeen is { } last && last != first
+                ? $", first {Time(first)}, last {Time(last)}"
+                : $", at {Time(first)}";
+        }
+
+        return line;
+
+        static string Time(DateTimeOffset time) => time.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// Each exception of the chain on its own line, outermost first, with its data (SqlState, ConstraintName...) and
+    /// up to two more inner exceptions of an AggregateException.
+    /// </summary>
+    private static void AppendChain(StringBuilder text, ExceptionInfo outermost, Limits limits)
+    {
+        text.AppendLine("Exception chain:");
+        var prefix = "  ";
+        for (var exception = outermost; exception is not null; exception = exception.Inner)
+        {
+            text.AppendLine($"{prefix}{exception.Type}: {Cut(exception.Message, limits.MessageChars)}");
+
+            // Npgsql repeats its message in the data (MessageText, Detail...): keep only what the message lacks.
+            var data = exception.Data.Where(pair => !exception.Message.Contains(pair.Value, StringComparison.Ordinal)).ToList();
+            if (data.Count > 0)
+            {
+                var pairs = string.Join(", ", data.Select(pair => $"{pair.Key}={pair.Value}"));
+                text.AppendLine($"     data: {Cut(pairs, limits.MessageChars)}");
+            }
+
+            foreach (var other in exception.AggregateInners.Take(2))
+            {
+                text.AppendLine($"     also inside: {other.Type}: {Cut(other.Message, limits.MessageChars)}");
+            }
+
+            prefix = "  -> ";
+        }
+    }
+
+    /// <summary>
+    /// The app's own frames, nearest the cause first: the innermost exception's, then each outer one's. Library frames
+    /// (EF Core, Npgsql, ASP.NET Core) only when the app has none at all, so the model still sees where it broke.
+    /// </summary>
+    private static void AppendFrames(StringBuilder text, ExceptionInfo outermost, int count)
+    {
+        var chain = new List<ExceptionInfo>();
+        for (var exception = outermost; exception is not null; exception = exception.Inner)
+        {
+            chain.Insert(0, exception); // innermost first
+        }
+
+        var inApp = chain.SelectMany(e => e.InAppFrames).DistinctBy(f => (f.Method, f.File, f.Line)).Take(count).ToList();
+        if (inApp.Count > 0)
+        {
+            text.AppendLine("Your code, nearest the cause first:");
+            inApp.ForEach(frame => text.AppendLine($"  {Frame(frame)}"));
+            return;
+        }
+
+        var library = chain.FirstOrDefault(e => e.Frames.Count > 0)?.Frames.Take(count).ToList() ?? [];
+        if (library.Count > 0)
+        {
+            text.AppendLine("Top frames (none are from your app's code):");
+            library.ForEach(frame => text.AppendLine($"  {Frame(frame)}"));
+        }
+    }
+
+    /// <summary>"at Shop.Api.Users.UserService.RegisterAsync(RegisterRequest request) in UserService.cs:line 42".</summary>
+    private static string Frame(FrameInfo frame)
+    {
+        var where = frame.File is null ? "" : $" in {Path.GetFileName(frame.File)}{(frame.Line is { } line ? $":line {line}" : "")}";
+        return $"at {frame.Method}({frame.Parameters}){where}";
+    }
+
+    private static void AppendList(StringBuilder text, string title, IReadOnlyList<string> items)
+    {
+        if (items.Count == 0)
+        {
+            return;
+        }
+
+        text.AppendLine(title);
+        foreach (var item in items)
+        {
+            text.AppendLine($"- {item}");
+        }
+    }
+
+    /// <summary>One line, at most <paramref name="maxChars"/> long: runs of spaces and line breaks become one space.</summary>
+    internal static string Cut(string text, int maxChars)
+    {
+        var line = Whitespace().Replace(text, " ").Trim();
+        return line.Length <= maxChars ? line : line[..(maxChars - 1)].TrimEnd() + "…";
+    }
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex Whitespace();
+
+    private static string LoadInstructions()
+    {
+        using var stream = typeof(ProblemPrompt).Assembly.GetManifestResourceStream(ResourceName)
+            ?? throw new InvalidOperationException($"The resource {ResourceName} is missing from LogLens.AI.dll.");
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd().ReplaceLineEndings("\n").Trim();
+    }
+
+    /// <summary>How much of each part goes into the text.</summary>
+    private sealed record Limits(int ContextLines, int Messages, int Frames, int MessageChars);
+}

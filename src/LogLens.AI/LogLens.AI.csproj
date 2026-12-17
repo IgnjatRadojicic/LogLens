@@ -10,6 +10,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The model's instructions, built into the DLL: edited as text, read with GetManifestResourceStream. -->
+    <EmbeddedResource Include="Explaining\Prompts\explain.md" LogicalName="LogLens.AI.Explaining.Prompts.explain.md" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Microsoft.AI.Foundry.Local" />
     <PackageReference Include="Microsoft.Extensions.AI" />
     <PackageReference Include="Microsoft.Extensions.AI.OpenAI" />
