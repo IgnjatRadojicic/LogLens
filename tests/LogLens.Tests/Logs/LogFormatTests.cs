@@ -28,6 +28,17 @@ public class LogFormatTests
     }
 
     [Fact]
+    public void A_time_of_day_without_a_date_is_no_timestamp()
+    {
+        var events = Read("ilogger-simple", "16:40:01 warn: App.Orders[3] Order 8 is late");
+
+        Assert.Equal("Order 8 is late", events[0].Message);
+        Assert.Null(events[0].Timestamp);
+        Assert.Null(EventFactory.ParseTimestamp("16:40:01.123"));
+        Assert.Equal(new DateTimeOffset(2026, 12, 15, 15, 42, 16, TimeSpan.Zero), EventFactory.ParseTimestamp("2026-12-15T15:42:16Z"));
+    }
+
+    [Fact]
     public void ILogger_simple_keeps_multi_line_messages()
     {
         var events = Read("ilogger-simple",
@@ -153,6 +164,28 @@ public class LogFormatTests
         Assert.Equal(LogSeverity.Error, LevelNames.FromSyslogPriority(3));
         Assert.Equal(LogSeverity.Warning, LevelNames.FromSyslogPriority(4));
         Assert.Equal(LogSeverity.Information, LevelNames.FromSyslogPriority(6));
+    }
+
+    [Fact]
+    public void A_log_the_app_is_still_writing_can_be_read()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"loglens-{Guid.NewGuid():N}.log");
+        try
+        {
+            // Open for writing and shared only for reading, as Serilog's file sink keeps its file.
+            using var writer = new StreamWriter(new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read));
+            writer.WriteLine("2026-12-15 16:34:33.934 +01:00 [ERR] Settings could not be loaded");
+            writer.Flush();
+
+            var result = Reader.ReadFile(path);
+
+            Assert.Equal("serilog-text", result.Format.Name);
+            Assert.Equal("Settings could not be loaded", Assert.Single(result.Events).Message);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     [Fact]

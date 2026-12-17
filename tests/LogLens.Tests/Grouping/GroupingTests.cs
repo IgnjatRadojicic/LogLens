@@ -34,6 +34,12 @@ public class GroupingTests
     [InlineData("Response status code does not indicate success: 503 (Service Unavailable).", "Response status code does not indicate success: 503 (Service Unavailable).")]
     [InlineData("Upstream answered HTTP/1.1 500", "Upstream answered HTTP/{n} 500")]
     [InlineData("Order 404 was returned 3 times", "Order {n} was returned {n} times")]
+    [InlineData("Request timed out after 1500ms", "Request timed out after {n}ms")]
+    [InlineData("Health check completed after 5012.3456ms", "Health check completed after {n}ms")]
+    [InlineData("Query took 1.5s, the limit is 2s", "Query took {n}s, the limit is {n}s")]
+    [InlineData("Upload of 20MB rejected", "Upload of {n}MB rejected")]
+    [InlineData("Order 12abc not found", "Order 12abc not found")]
+    [InlineData("Couldn't find 'appsettings.Production.json'", "Couldn't find '{*}'")]
     public void Messages_lose_their_values(string message, string expected) =>
         Assert.Equal(expected, MessageNormalizer.Normalize(message));
 
