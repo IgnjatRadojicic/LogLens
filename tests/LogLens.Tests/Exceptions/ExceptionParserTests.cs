@@ -30,6 +30,23 @@ public class ExceptionParserTests
     }
 
     [Fact]
+    public void An_exception_written_twice_keeps_only_the_first_copys_frames()
+    {
+        // EF Core puts the exception in its message and passes it to the logger as well.
+        var ex = Parse("""
+            System.InvalidOperationException: Transaction is already completed
+               at Npgsql.NpgsqlCommand.set_DbTransaction(DbTransaction value)
+               at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+            System.InvalidOperationException: Transaction is already completed
+               at Npgsql.NpgsqlCommand.set_DbTransaction(DbTransaction value)
+               at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+            """);
+
+        Assert.Equal(2, ex.Frames.Count);
+        Assert.Equal("Transaction is already completed", ex.Message);
+    }
+
+    [Fact]
     public void Header_with_an_error_code_keeps_the_type_and_the_full_message()
     {
         var ex = Parse("Npgsql.PostgresException (0x80004005): 23505: duplicate key value violates unique constraint \"IX_Users_Email\"");
