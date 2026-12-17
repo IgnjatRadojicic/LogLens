@@ -25,6 +25,13 @@ internal sealed class Report
     /// <summary>True when Ctrl+C stopped the run.</summary>
     public bool Cancelled { get; set; }
 
+    /// <summary>
+    /// True when Ctrl+C came while the model was writing an answer. Foundry Local does not notice that the request
+    /// was dropped: it finishes the answer, then frees the model's memory (about 50 s on this laptop), because it
+    /// refuses to unload a model that is still answering.
+    /// </summary>
+    public bool StoppedMidAnswer { get; set; }
+
     public TimeSpan Elapsed { get; set; }
 
     public int EventCount => Files.Sum(f => f.Analysis.Grouping.EventCount);

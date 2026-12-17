@@ -120,8 +120,11 @@ internal sealed class AnalyzeRunner(IModelHost modelHost, IReportView view, Text
         IModelSession session;
         try
         {
-            session = await view.WithStatusAsync("Starting the model", update =>
-                modelHost.StartAsync(new StatusProgress(update), cancellationToken));
+            session = await view.WithStatusAsync("Starting the model", async update =>
+            {
+                using var status = new StoppingStatus(update, cancellationToken);
+                return await modelHost.StartAsync(new StatusProgress(status.Update), cancellationToken);
+            });
         }
         catch (ModelUnavailableException e)
         {
@@ -153,6 +156,7 @@ internal sealed class AnalyzeRunner(IModelHost modelHost, IReportView view, Text
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                 {
                     report.Cancelled = true;
+                    report.StoppedMidAnswer = true;
                     return;
                 }
                 catch (Exception e)

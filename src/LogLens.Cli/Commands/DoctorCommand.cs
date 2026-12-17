@@ -50,8 +50,11 @@ internal sealed class DoctorCommand : AsyncCommand<DoctorSettings>
         try
         {
             var host = settings.CreateModelHost();
-            await using var session = await ConsoleView.Status(AnsiConsole.Console, "Starting the model", update =>
-                host.StartAsync(new AnalyzeRunner.StatusProgress(update), cancellationToken));
+            await using var session = await ConsoleView.Status(AnsiConsole.Console, "Starting the model", async update =>
+            {
+                using var status = new StoppingStatus(update, cancellationToken);
+                return await host.StartAsync(new AnalyzeRunner.StatusProgress(status.Update), cancellationToken);
+            });
             AnsiConsole.MarkupLineInterpolated($"[green]Ready:[/] {session.Description} answered the test question.");
             return ExitCodes.Clean;
         }
