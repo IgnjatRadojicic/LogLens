@@ -103,8 +103,42 @@ public class ProblemPromptTests
 
         Assert.Equal("Problem group: logged message, no exception", lines[0]);
         Assert.Contains("Level: Warning (highest seen)", lines);
-        Assert.Contains("Logged just before the first one:", lines);
+        Assert.Contains("Logged just before the first one, mentioning 1042:", lines);
         Assert.DoesNotContain("Exception chain:", lines);
+    }
+
+    [Fact]
+    public void Only_lines_that_share_a_value_with_the_failure_are_shown_as_what_came_before()
+    {
+        // In the sample, requests for orders 1077 and 1093 run between the checkout of order 1043 and its failure.
+        var payment = Lines(SampleText("System.Net.Http.HttpRequestException"));
+        var nullReference = Lines(SampleText("System.NullReferenceException"));
+
+        Assert.Contains("Logged just before the first one, mentioning 1043:", payment);
+        Assert.All(Context(payment), line => Assert.Contains("1043", line, StringComparison.Ordinal));
+        Assert.Contains(Context(payment), line => line.EndsWith("POST /api/checkout/1043", StringComparison.Ordinal));
+        Assert.Contains(Context(nullReference), line => line.EndsWith("Customer lookup returned no rows for order 1042", StringComparison.Ordinal));
+        Assert.All(Context(nullReference), line => Assert.Contains("1042", line, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Without_a_shared_value_nothing_came_before_and_without_values_the_lines_are_labelled()
+    {
+        string[] context = ["Information Shop.Api.Orders: Order 1093 loaded"];
+        var unrelated = Group(Exception("System.InvalidOperationException", "Order 1043 could not be saved", []), context);
+        var withoutValues = Group(Exception("System.InvalidOperationException", "Saving failed", []), context);
+
+        Assert.DoesNotContain("Logged just before", ProblemPrompt.Describe(unrelated, 500), StringComparison.Ordinal);
+        Assert.Contains(
+            "Logged just before the first one (may be from other requests running at the same time):",
+            Lines(ProblemPrompt.Describe(withoutValues, 500)));
+    }
+
+    /// <summary>The lines under "Logged just before", the last part of the text.</summary>
+    private static List<string> Context(string[] lines)
+    {
+        var start = Array.FindIndex(lines, line => line.StartsWith("Logged just before", StringComparison.Ordinal));
+        return start < 0 ? [] : [.. lines.Skip(start + 1).TakeWhile(line => line.StartsWith("- ", StringComparison.Ordinal))];
     }
 
     [Fact]
@@ -145,6 +179,25 @@ public class ProblemPromptTests
         Assert.InRange(Lines(tight).Count(l => l.StartsWith("  at ", StringComparison.Ordinal)), 1, 2);
         Assert.Contains("- The fact that matters.", Lines(tight));
         Assert.DoesNotContain("(cut to fit)", tight, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_deep_exception_chain_loses_its_middle_and_keeps_the_facts()
+    {
+        ExceptionInfo? chain = null;
+        for (var level = 12; level >= 1; level--)
+        {
+            chain = new ExceptionInfo($"Shop.Level{level}Exception", $"Level {level} failed: {new string('m', 150)}", [], chain, [], new Dictionary<string, string>());
+        }
+
+        var lines = Lines(ProblemPrompt.Describe(Group(chain!, facts: ["The fact that matters."]), 200));
+
+        Assert.True(ProblemPrompt.EstimateTokens(string.Join(Environment.NewLine, lines)) <= 200);
+        Assert.Contains("- The fact that matters.", lines);
+        Assert.Contains(lines, line => line.StartsWith("  Shop.Level1Exception: Level 1 failed", StringComparison.Ordinal));
+        Assert.Contains("  -> … 10 more exceptions in between", lines);
+        Assert.Contains(lines, line => line.StartsWith("  -> Shop.Level12Exception: Level 12 failed", StringComparison.Ordinal));
+        Assert.DoesNotContain("(cut to fit)", lines);
     }
 
     [Fact]
