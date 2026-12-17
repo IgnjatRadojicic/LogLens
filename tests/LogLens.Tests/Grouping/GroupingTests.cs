@@ -288,6 +288,34 @@ public class GroupingTests
     }
 
     [Fact]
+    public void An_aggregate_exception_gets_the_same_frames_whether_or_not_the_log_kept_its_own_stack()
+    {
+        // Serilog and Microsoft.Extensions.Logging write AggregateException.ToString(), with the frames where WaitAll
+        // was called; NLog writes the flattened copy, which has none.
+        var parser = new ExceptionParser();
+        var withOwnStack = parser.Parse(
+            """
+            System.AggregateException: One or more errors occurred. (Timed out.)
+             ---> System.TimeoutException: Timed out.
+               at SampleApp.Reports.ReportBuilder.LoadSales() in /src/Reports.cs:line 14
+               --- End of inner exception stack trace ---
+               at System.Threading.Tasks.Task.WaitAll(ReadOnlySpan`1 tasks)
+               at SampleApp.Reports.ReportBuilder.BuildMonthly() in /src/Reports.cs:line 10
+               at SampleApp.Reports.ReportsController.BuildMonthly() in /src/Reports.cs:line 27
+            """)!;
+        var flattened = parser.Parse(
+            """
+            System.AggregateException: One or more errors occurred. (Timed out.)
+             ---> System.TimeoutException: Timed out.
+               at SampleApp.Reports.ReportBuilder.LoadSales() in /src/Reports.cs:line 14
+               --- End of inner exception stack trace ---
+            """)!;
+
+        Assert.Equal(["SampleApp.Reports.ReportBuilder.LoadSales"], Fingerprint.FramesNearestTheCause(withOwnStack));
+        Assert.Equal(Fingerprint.FramesNearestTheCause(withOwnStack), Fingerprint.FramesNearestTheCause(flattened));
+    }
+
+    [Fact]
     public void Loglens_json_adds_to_the_defaults_and_its_app_prefixes_replace_the_guess()
     {
         var path = Path.Combine(Path.GetTempPath(), $"loglens-{Guid.NewGuid():N}.json");
