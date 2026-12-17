@@ -106,6 +106,42 @@ public class VariantChooserTests
     }
 
     [Fact]
+    public void Without_allow_cpu_the_cpu_variant_is_skipped_before_loading()
+    {
+        var plan = VariantChooser.Plan(ThisPcVariants, ThisPcProviders, allowCpu: false);
+
+        Assert.Equal([WebGpu.Id, OpenVinoGpu.Id], Ids(plan));
+        var skipped = Assert.Single(plan.Skipped);
+        Assert.Equal(Cpu, skipped.Variant);
+        Assert.Equal(VariantChooser.CpuNotAllowed, skipped.Reason);
+    }
+
+    [Fact]
+    public void Without_allow_cpu_a_cpu_variant_that_worked_last_time_is_still_skipped()
+    {
+        var plan = VariantChooser.Plan(ThisPcVariants, ThisPcProviders, lastWorkingId: Cpu.Id, allowCpu: false);
+
+        Assert.Equal([WebGpu.Id, OpenVinoGpu.Id], Ids(plan));
+    }
+
+    [Fact]
+    public void Without_allow_cpu_and_without_gpu_providers_nothing_is_left_to_try()
+    {
+        var plan = VariantChooser.Plan(ThisPcVariants, offeredProviders: [], allowCpu: false);
+
+        Assert.Empty(plan.ToTry);
+        Assert.Contains(plan.Skipped, s => s.Variant == Cpu && s.Reason == VariantChooser.CpuNotAllowed);
+    }
+
+    [Fact]
+    public void A_requested_cpu_variant_is_tried_without_allow_cpu()
+    {
+        var plan = VariantChooser.Plan(ThisPcVariants, ThisPcProviders, requestedId: Cpu.Id, allowCpu: false);
+
+        Assert.Equal([Cpu.Id], Ids(plan));
+    }
+
+    [Fact]
     public void A_copilot_plus_pc_tries_its_npu_first()
     {
         var npu = new VariantCandidate("phi-4-mini-instruct-qnn-npu:1", ComputeDevice.Npu, "QNNExecutionProvider", 2600, IsCached: false);
