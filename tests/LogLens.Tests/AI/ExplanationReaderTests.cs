@@ -147,6 +147,15 @@ public class ExplanationReaderTests
     [InlineData("Sure! {\"title\": \"T\"} and done", "{\"title\": \"T\"}")]
     [InlineData("no braces", null)]
     [InlineData("{only open", null)]
-    public void FindObject_takes_the_first_open_to_the_last_close_brace(string answer, string? expected) =>
+    [InlineData("{\"title\": \"T\"}\n\nNote: replace {email} with the address.", "{\"title\": \"T\"}")]
+    [InlineData("{\"a\": {\"b\": 1}, \"c\": \"}\"} then {x}", "{\"a\": {\"b\": 1}, \"c\": \"}\"}")]
+    [InlineData("{\"title\": \"cut off} here", "{\"title\": \"cut off}")]
+    public void FindObject_takes_the_first_complete_object(string answer, string? expected) =>
         Assert.Equal(expected, ExplanationReader.FindObject(answer));
+
+    [Fact]
+    public void A_note_with_braces_after_the_object_is_ignored() =>
+        Assert.Equal(
+            "Duplicate email on registration",
+            Read(PromptExample + "\n\nNote: replace {email} with the user's address, and {id} with theirs.").Title);
 }

@@ -101,4 +101,16 @@ public class FoundryLocalBackendTests
             ],
             message.Split(Environment.NewLine));
     }
+
+    [Fact]
+    public void A_host_crash_that_could_not_be_remembered_says_so()
+    {
+        var crashed = new VariantCandidate("Phi-4-mini-instruct-generic-gpu:5", ComputeDevice.Gpu, "WebGPUExecutionProvider", 3809, IsCached: true);
+
+        var message = FoundryLocalBackend.HostCrashed(crashed, [(crashed, "pipe broken")], @"C:\Users\x\AppData\Local\LogLens\foundry.json");
+
+        Assert.Equal(
+            @"LogLens could not write this to C:\Users\x\AppData\Local\LogLens\foundry.json, so the next start may try this variant first again.",
+            message.Split(Environment.NewLine)[1]);
+    }
 }

@@ -169,6 +169,22 @@ public class ProblemPromptTests
         Assert.Equal(expected, ProblemPrompt.Cut(text, max));
 
     [Fact]
+    public void Cut_does_not_split_an_emoji() =>
+        Assert.Equal("ab…", ProblemPrompt.Cut("ab\U0001F600cd", 4));
+
+    [Theory]
+    [InlineData("User 3f2a9c1e-0b7d-4c55-9e1a-2b3c4d5e6f70 failed", "User 3f2a9c1e… failed")]
+    [InlineData("trace 4bf92f3577b34da6a3ce929d0e0e4736 ended", "trace 4bf92f35… ended")]
+    [InlineData(
+        "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIn0.abc rejected",
+        "Bearer eyJhbGci….eyJzdWIi….abc rejected")]
+    [InlineData("IX_Users_TenantId_NormalizedEmail2 and HttpRequestExceptionWasThrownByTheClient", "IX_Users_TenantId_NormalizedEmail2 and HttpRequestExceptionWasThrownByTheClient")]
+    [InlineData("order 1043, HRESULT 0x80004005", "order 1043, HRESULT 0x80004005")]
+    [InlineData("/home/app/src/Services2026/PaymentCaptureService.cs", "/home/app/src/Services2026/PaymentCaptureService.cs")]
+    public void Long_ids_are_shortened_and_names_stay(string text, string expected) =>
+        Assert.Equal(expected, ProblemPrompt.ShortenIds(text));
+
+    [Fact]
     public void A_budget_too_small_for_any_description_is_a_programming_error() =>
         Assert.Throws<ArgumentOutOfRangeException>(() => ProblemPrompt.Describe(SampleGroups[0], 10));
 

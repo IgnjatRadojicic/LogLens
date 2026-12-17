@@ -125,6 +125,19 @@ public class ProblemExplainerTests
             () => new ProblemExplainer(new FakeChatClient(Answer(Good))).ExplainAsync(BiggestGroup, cancelled.Token));
     }
 
+    [Fact]
+    public async Task The_real_token_counts_of_the_last_answer_are_kept()
+    {
+        var counted = Answer(Good);
+        counted.Usage = new UsageDetails { InputTokenCount = 908, OutputTokenCount = 217 };
+
+        var result = await new ProblemExplainer(new FakeChatClient(Answer("no json"), counted)).ExplainAsync(BiggestGroup);
+
+        Assert.Equal(2, result.Attempts);
+        Assert.Equal(908, result.InputTokens);
+        Assert.Equal(217, result.OutputTokens);
+    }
+
     private static ChatResponse Answer(string text, ChatFinishReason? finish = null) =>
         new(new ChatMessage(ChatRole.Assistant, text)) { FinishReason = finish ?? ChatFinishReason.Stop, ModelId = "fake-model" };
 
