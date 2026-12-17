@@ -35,10 +35,29 @@ public sealed class EventFactory(ExceptionParser parser)
         return new LogEvent(lineNumber, timestamp, level, category, message, exception);
     }
 
-    /// <summary>Best-effort timestamp parsing; times without an offset are taken as the machine's local time.</summary>
-    public static DateTimeOffset? ParseTimestamp(string? text) =>
-        !string.IsNullOrWhiteSpace(text)
-        && DateTimeOffset.TryParse(text.Trim(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var value)
+    /// <summary>
+    /// Best-effort timestamp parsing; times without an offset are taken as the machine's local time. A time of day
+    /// without a date (AddSimpleConsole with <c>TimestampFormat = "HH:mm:ss "</c>) is null: parsing would give it
+    /// today's date, wrong for an older log and out of order across midnight.
+    /// </summary>
+    public static DateTimeOffset? ParseTimestamp(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return null;
+        }
+
+        text = text.Trim();
+        return HasDate(text) && DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var value)
             ? value
             : null;
+    }
+
+    /// <summary>
+    /// Whether the text names a day. DateTimeOffset parsing cannot say (it does not allow NoCurrentDateDefault), so
+    /// the text is parsed as a DateTime that, without a date, falls on 1 January of year 1 instead of today.
+    /// </summary>
+    private static bool HasDate(string text) =>
+        DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.NoCurrentDateDefault, out var parsed)
+        && parsed.Year > 1;
 }

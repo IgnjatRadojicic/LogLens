@@ -124,7 +124,8 @@ public static partial class MessageNormalizer
     [GeneratedRegex(@"\b(?:\d+\.)?\d{1,2}:\d{2}:\d{2}(?:\.\d+)?\b")]
     private static partial Regex TimeRegex();
 
-    [GeneratedRegex(@"'[^']*'")]
+    // Not after a letter: the apostrophe in "Couldn't find 'a.json'" does not open a quote.
+    [GeneratedRegex(@"(?<!\w)'[^']*'")]
     private static partial Regex SingleQuotedRegex();
 
     [GeneratedRegex(@"""[^""]*""")]
@@ -134,8 +135,9 @@ public static partial class MessageNormalizer
     [GeneratedRegex(@"\b0x[0-9a-fA-F]+\b|\b(?=[0-9a-fA-F]*\d)[0-9a-fA-F]{16,}\b")]
     private static partial Regex HexRegex();
 
-    // Whole numbers only: the 2 in "Http2" or "IX_Users_Email2" is part of a word and stays.
-    [GeneratedRegex(@"(?<![\w.])-?\d+(?:[.,]\d+)*(?![\w])")]
+    // Whole numbers only: the 2 in "Http2" or "IX_Users_Email2" is part of a word and stays. A unit right after the
+    // number stays as written: "1500ms" and "1.5s" become "{n}ms" and "{n}s".
+    [GeneratedRegex(@"(?<![\w.])-?\d+(?:[.,]\d+)*(?=(?i:ms|us|ns|secs|sec|s|mins|min|m|hrs|hr|h|d|kib|mib|gib|tib|kb|mb|gb|tb|b)?(?!\w))")]
     private static partial Regex NumberRegex();
 
     [GeneratedRegex(@"\b(?:status|code|returned|responded(?: with)?|HTTP(?:/\d(?:\.\d)?)?|success)[\s:=(]*$", RegexOptions.IgnoreCase)]

@@ -37,8 +37,23 @@ public sealed class LogReader
     /// <summary>Reads a file; <paramref name="formatName"/> overrides detection (the CLI's <c>--format</c>).</summary>
     public LogReadResult ReadFile(string path, string? formatName = null)
     {
-        var format = formatName is null ? Detect(File.ReadLines(path)) : GetFormat(formatName);
-        return new LogReadResult(format, WithContext(format.Read(File.ReadLines(path))));
+        var format = formatName is null ? Detect(ReadSharedLines(path)) : GetFormat(formatName);
+        return new LogReadResult(format, WithContext(format.Read(ReadSharedLines(path))));
+    }
+
+    /// <summary>
+    /// The file's lines, read lazily, the file opened anew for each enumeration. It is shared for writing and deleting:
+    /// File.ReadLines is not, so it fails on a log the app is still writing (Serilog's file sink keeps the file open)
+    /// and would keep the app from rolling it to a new file.
+    /// </summary>
+    internal static IEnumerable<string> ReadSharedLines(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var reader = new StreamReader(stream); // UTF-8 unless a byte order mark says otherwise, as File.ReadLines
+        while (reader.ReadLine() is { } line)
+        {
+            yield return line;
+        }
     }
 
     /// <summary>Reads lines already in memory (stdin, tests).</summary>
