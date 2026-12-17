@@ -1,3 +1,4 @@
+using LogLens.AI.Backends;
 using LogLens.AI.Foundry;
 using Microsoft.Extensions.AI;
 
@@ -5,13 +6,10 @@ namespace LogLens.Cli.Analysis;
 
 /// <summary>
 /// <c>--mock</c>: a pretend model for trying the CLI without Foundry Local. It "downloads" and "loads" in a few
-/// seconds and answers with canned explanations, chosen by the exception the prompt names first. The answer for a
-/// FileNotFoundException is unreadable on purpose, to show the panel of a group the model could not explain.
+/// seconds and answers with <see cref="MockExplanationBackend"/>'s canned explanations.
 /// </summary>
 internal sealed class MockModelHost : IModelHost
 {
-    private static readonly TimeSpan AnswerDelay = TimeSpan.FromMilliseconds(900);
-
     public async Task<IModelSession> StartAsync(IProgress<BackendProgress> progress, CancellationToken cancellationToken)
     {
         progress.Report(new BackendProgress("Starting the mock model", null));
@@ -29,50 +27,10 @@ internal sealed class MockModelHost : IModelHost
 
     private sealed class Session : IModelSession
     {
-        public string Description => "mock-phi-4-mini on GPU (Mock) — canned answers, not a real model";
+        public string Description => MockExplanationBackend.Description;
 
-        public IChatClient ChatClient { get; } = new MockChatClient();
+        public IChatClient ChatClient { get; } = MockExplanationBackend.CreateChatClient();
 
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
-
-    private sealed class MockChatClient : IChatClient
-    {
-        public async Task<ChatResponse> GetResponseAsync(
-            IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
-        {
-            await Task.Delay(AnswerDelay, cancellationToken);
-            var prompt = messages.LastOrDefault(m => m.Role == ChatRole.User)?.Text ?? "";
-            var answer = Answers
-                .Select(a => (a.Answer, Position: prompt.IndexOf(a.Keyword, StringComparison.Ordinal)))
-                .Where(a => a.Position >= 0)
-                .OrderBy(a => a.Position) // the group's own exception comes before the "logged just before" lines
-                .Select(a => a.Answer)
-                .FirstOrDefault() ?? Generic;
-            return new ChatResponse(new ChatMessage(ChatRole.Assistant, answer)) { ModelId = "mock-phi-4-mini", FinishReason = ChatFinishReason.Stop };
-        }
-
-        public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
-            IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
-
-        public object? GetService(Type serviceType, object? serviceKey = null) => null;
-
-        public void Dispose()
-        {
-        }
-    }
-
-    private const string Generic =
-        """{"title": "Repeated warning from the app", "kind": "handled-failure", "category": "other", "severity": "low", "whatHappened": "The app logged the same warning several times and carried on.", "likelyCause": "A lookup or check that fails now and then; the log alone does not say why.", "suggestedFix": "Find where the message is logged and decide whether it needs handling or a lower level.", "confidence": "low"}""";
-
-    private static readonly (string Keyword, string Answer)[] Answers =
-    [
-        ("SmtpException", """{"title": "Digest emails rejected by the mail server", "kind": "handled-failure", "category": "external-service", "severity": "medium", "whatHappened": "DigestEmailJob could not send digest emails six times: the SMTP server answered that the mailbox was unavailable.", "likelyCause": "The mail server is throttling or temporarily refusing mail (4.2.1 is a temporary error), not a bug in the job.", "suggestedFix": "Retry SendAsync with backoff for 4xx SMTP replies, and alert only when retries are exhausted.", "confidence": "high"}"""),
-        ("NullReferenceException", """{"title": "Order total fails on a missing relation", "kind": "crash", "category": "code-bug", "severity": "high", "whatHappened": "Requests for an order's total failed four times with a NullReferenceException in OrderService.CalculateTotal.", "likelyCause": "CalculateTotal uses an optional relation of the order (such as its customer or lines) without checking it was loaded.", "suggestedFix": "Include the relation in the query used by OrdersController.GetTotal, or check it for null in CalculateTotal and return 404.", "confidence": "high"}"""),
-        ("HttpRequestException", """{"title": "Payment capture rejected with 422", "kind": "crash", "category": "external-service", "severity": "critical", "whatHappened": "PaymentClient.CaptureAsync got 422 Unprocessable Entity from the payment provider, so the payment was not captured.", "likelyCause": "The capture request carries data the provider refuses, such as an amount or currency that does not match the authorization.", "suggestedFix": "Log the provider's error body in CaptureAsync and validate the amount against the authorization before capturing.", "confidence": "medium"}"""),
-        ("PostgresException", """{"title": "Duplicate email on registration", "kind": "crash", "category": "database", "severity": "medium", "whatHappened": "Saving a new user failed because the database already has a user with that email (unique constraint, SqlState 23505).", "likelyCause": "UserRepository inserts without checking for an existing email, or two sign-ups for the same email raced.", "suggestedFix": "Check for the email before inserting, and catch DbUpdateException with SqlState 23505 to return 409 Conflict.", "confidence": "high"}"""),
-        ("FileNotFoundException", "Sorry, I cannot help with that."), // unreadable on purpose: shows the facts panel
-        ("TimeoutException", """{"title": "Sales report times out loading data", "kind": "crash", "category": "infrastructure", "severity": "medium", "whatHappened": "Building the sales report failed because reading sales data timed out.", "likelyCause": "ReportBuilder.LoadSales reads a large range in one query that runs longer than the command timeout.", "suggestedFix": "Page the query in LoadSales or raise its command timeout, and add an index on the sale date.", "confidence": "medium"}"""),
-    ];
 }
