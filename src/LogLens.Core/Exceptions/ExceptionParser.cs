@@ -121,6 +121,9 @@ public sealed partial class ExceptionParser(InAppClassifier? classifier = null)
         Message,
         Frames,
         Data,
+
+        /// <summary>The exception text has ended; the remaining lines are ignored.</summary>
+        Done,
     }
 
     /// <summary>
@@ -172,6 +175,11 @@ public sealed partial class ExceptionParser(InAppClassifier? classifier = null)
 
         public void Process(string line)
         {
+            if (_section == Section.Done)
+            {
+                return;
+            }
+
             // The last line of an "(Inner Exception #n)" block ends with "<---".
             var closesAggregateInner = line.EndsWith(AggregateInnerEnd, StringComparison.Ordinal);
             if (closesAggregateInner)
@@ -261,6 +269,14 @@ public sealed partial class ExceptionParser(InAppClassifier? classifier = null)
             if (line == DataHeader)
             {
                 _section = Section.Data;
+                return;
+            }
+
+            // A new exception after the outermost one's frames: the text is complete. EF Core writes the exception in
+            // its message and the logger writes it again; the second copy's frames must not join the first's.
+            if (_section == Section.Frames && _current == Root && TryParseHeader(line, out _, out _))
+            {
+                _section = Section.Done;
                 return;
             }
 
