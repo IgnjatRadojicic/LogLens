@@ -146,6 +146,36 @@ public class AnalyzeRunnerTests
         Assert.Equal(ExitCodes.Failure, report.ExitCode);
         Assert.True(host.Disposed);
         Assert.Contains("Stopped by Ctrl+C: 1 of 3 explained", output.ToString());
+        Assert.True(report.StoppedMidAnswer);
+        Assert.Contains(ConsoleView.StoppedMidAnswerNote, output.ToString().ReplaceLineEndings(" "));
+    }
+
+    [Fact]
+    public async Task Ctrl_c_while_the_model_starts_stops_without_the_note_about_a_running_answer()
+    {
+        using var stop = new CancellationTokenSource();
+        var (console, output) = CliFakes.Console();
+
+        var report = await new AnalyzeRunner(new CancelledWhileStartingHost(stop), new ConsoleView(console), TextReader.Null)
+            .RunAsync(CliFakes.Request(Log) with { Top = 2 }, stop.Token);
+
+        Assert.True(report.Cancelled);
+        Assert.False(report.StoppedMidAnswer);
+        Assert.Equal(ExitCodes.Failure, report.ExitCode);
+        Assert.Contains("Stopped by Ctrl+C: 0 of 2 explained", output.ToString());
+        Assert.DoesNotContain("frees the model's memory", output.ToString());
+    }
+
+    /// <summary>Ctrl+C comes while the model loads; the load finishes its step, then gives up.</summary>
+    private sealed class CancelledWhileStartingHost(CancellationTokenSource stop) : IModelHost
+    {
+        public Task<IModelSession> StartAsync(IProgress<LogLens.AI.Foundry.BackendProgress> progress, CancellationToken cancellationToken)
+        {
+            progress.Report(new LogLens.AI.Foundry.BackendProgress("Loading fake", null));
+            stop.Cancel();
+            progress.Report(new LogLens.AI.Foundry.BackendProgress("Asking fake a test question", null));
+            return Task.FromCanceled<IModelSession>(cancellationToken);
+        }
     }
 
     [Theory]
