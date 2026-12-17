@@ -22,8 +22,9 @@ Gotchas:
   Never send a raw log: one compact group at a time, prompt at most 1,500 estimated tokens, answer at most 500.
 - Never use the SDK's in-process `ChatSession` here: it reserves memory for the model's whole 131,072-token
   context (~16 GB) and froze the machine (microsoft/Foundry-Local#1207).
-- Phi Silica is not available on this PC (no NPU, LTSC). Its backend is written and selected at run time, but only a
-  Copilot+ PC can test it.
+- Phi Silica needs package identity: in a plain exe Windows answers `CapabilityMissing`. So only the WinUI App
+  (unsigned MSIX) uses it, and the CLI uses Foundry Local only. On this PC (no NPU) the App gets
+  `NotSupportedOnCurrentSystem` and falls back to Foundry Local; only a Copilot+ PC can test Phi Silica itself.
 
 ## Architecture
 
@@ -31,9 +32,10 @@ Gotchas:
 LogLens.Core     log parsing, exception extraction, fingerprinting, grouping   (no AI, fully unit-tested)
 LogLens.AI       IChatClient backends + prompts + structured result
                    FoundryLocalBackend  -> Foundry Local, Phi-4-mini (this PC)
-                   PhiSilicaBackend     -> Windows AI LanguageModel (Copilot+ PCs, picked when ready)
-                   BackendSelector      -> Phi Silica if available, else Foundry Local
-LogLens.Cli      `loglens analyze <file>` / `loglens explain` (stdin)
+                   Backends/            -> IExplanationBackend, IBackendSession, BackendSelector (first engine that
+                                           can run; skips with a reason, never on cancel)
+LogLens.AI.Windows PhiSilicaBackend     -> Windows AI LanguageModel (Copilot+ PCs, packaged app only)
+LogLens.Cli      `loglens analyze <file>` / `loglens analyze -` (stdin); Foundry Local only
 LogLens.App      desktop UI (day 2)
 LogLens.Tests    xUnit, sample logs in tests/samples
 ```
@@ -55,7 +57,7 @@ email). Long ids are shortened.
 3. Fingerprinting and grouping, with tests.
 4. `FoundryLocalBackend` through Microsoft.Extensions.AI `IChatClient`: start Foundry's host through the SDK, choose
    and load the variant, JSON-shaped prompt, parse and validate the reply (retry once on bad JSON).
-5. `PhiSilicaBackend` + `BackendSelector`.
+5. `PhiSilicaBackend` + `BackendSelector` (done; the selector is for the App, the CLI stays on Foundry Local).
 6. CLI: `loglens analyze app.log` prints a ranked table of groups and streams each explanation.
 
 ## Day 2 (half day): UI and polish

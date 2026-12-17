@@ -112,6 +112,18 @@ loglens explain   (stdin)
 - `LogLens.AI.Windows` with `PhiSilicaBackend`, `BackendSelector` (Phi Silica first, then Foundry Local).
 - Compile-only on this PC; one test that the selector falls back.
 
+**Done when:** everything builds and the selector's fallback is tested with fake engines.
+
+**Done (2026-12-17):**
+- `LogLens.AI/Backends`: `IExplanationBackend` (an engine before it starts: `CanRun`, `StartAsync`),
+  `IBackendSession` (a started engine), `BackendSelector`, `FoundryExplanationBackend`.
+- `LogLens.AI.Windows`: `PhiSilicaBackend`, `PhiSilicaChatClient` (Windows' `LanguageModel` as an `IChatClient`),
+  `PhiSilicaExplanationBackend`.
+- An engine is skipped when it cannot run, when its check throws, or when it fails to start; cancelling never tries
+  the next one. 7 tests in `BackendSelectorTests`.
+- Phi Silica needs package identity, so it lives only in the WinUI App (unsigned MSIX). The CLI stays on Foundry
+  Local. Generating text through Phi Silica is untested: that needs a Copilot+ PC.
+
 ## Stage 7: real logs and tuning (0:45)
 
 - Run `analyze` on a real Plantitask log (`dotnet run > plantitask.log` while clicking through the app) and on the
