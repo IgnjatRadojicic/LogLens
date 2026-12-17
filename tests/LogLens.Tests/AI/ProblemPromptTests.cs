@@ -41,6 +41,18 @@ public class ProblemPromptTests
     }
 
     [Fact]
+    public void A_group_hit_from_several_methods_lists_them_and_one_from_one_method_does_not()
+    {
+        var group = SampleGroups.First(g => g.Example.Exception is not null);
+
+        var several = ProblemPrompt.For(group with { Places = ["App.Cache.GetToken", "App.Cache.IsVerified"] })[1].Text;
+        var one = ProblemPrompt.For(group with { Places = ["App.Cache.GetToken"] })[1].Text;
+
+        Assert.Contains($"The same failure came from 2 methods of your code:{Environment.NewLine}- App.Cache.GetToken{Environment.NewLine}- App.Cache.IsVerified", several, StringComparison.Ordinal);
+        Assert.DoesNotContain("The same failure came from", one, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Every_sample_group_fits_the_budget_without_cutting()
     {
         foreach (var group in SampleGroups)

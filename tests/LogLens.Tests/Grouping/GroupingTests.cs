@@ -44,6 +44,50 @@ public class GroupingTests
         Assert.Equal(expected, MessageNormalizer.Normalize(message));
 
     [Theory]
+    [InlineData("Rate limit hit on /api/auth/login by ip:::1", "Rate limit hit on {*} by {*}")]
+    [InlineData("Rate limit hit on /api/auth/refresh by u:3f2a9c1e-0b7d-4c55-9e1a-2b3c4d5e6f70", "Rate limit hit on {*} by {*}")]
+    [InlineData("Loaded plugin Plantitask.Plugins.Csv from C:\\plugins", "Loaded plugin {*} from {*}")]
+    [InlineData("Connecting to db-2.internal:5432 failed.", "Connecting to {*} failed.")]
+    [InlineData("Failed to send verification code to ana@example.com", "Failed to send verification code to {email}")]
+    [InlineData("Failed to determine the https port for redirect.", "Failed to determine the https port for redirect.")]
+    [InlineData("PayPal returned 404 for order 7", "PayPal returned 404 for order {n}")]
+    [InlineData("Http2 connection to IX_Users_Email2 reset", "Http2 connection to IX_Users_Email2 reset")]
+    [InlineData("Couldn't find 'appsettings.Production.json'", "Couldn't find '{*}'")]
+    [InlineData("Order 12abc not found", "Order {*} not found")]
+    public void Message_keys_replace_words_that_look_like_values(string message, string expected) =>
+        Assert.Equal(expected, MessageNormalizer.Shape(message));
+
+    [Fact]
+    public void Messages_that_differ_only_in_value_like_words_are_one_problem()
+    {
+        var result = Group(
+            "warn: RateLimiting[0]",
+            "      Rate limit hit on /api/auth/login by ip:::1",
+            "warn: RateLimiting[0]",
+            "      Rate limit hit on /api/auth/refresh by u:3f2a9c1e-0b7d-4c55-9e1a-2b3c4d5e6f70",
+            "warn: RateLimiting[0]",
+            "      Rate limit hit on /api/auth/register by ip:::1",
+            "warn: RateLimiting[0]",
+            "      Rate limit hit on /api/auth/login by ip:::1");
+
+        var group = Assert.Single(result.Groups);
+        Assert.Equal(4, group.Count);
+        Assert.Equal(3, group.Messages.Count);
+    }
+
+    [Fact]
+    public void Messages_that_differ_in_a_plain_word_are_different_problems()
+    {
+        var result = Group(
+            "fail: Plantitask.Infrastructure.Services.NotificationService[0]",
+            "      Failed to send email to user 42",
+            "fail: Plantitask.Infrastructure.Services.NotificationService[0]",
+            "      Failed to send sms to user 42");
+
+        Assert.Equal(2, result.Groups.Count);
+    }
+
+    [Theory]
     [InlineData("Payment capture failed for order 1043", new[] { "1043" })]
     [InlineData("Information Microsoft.AspNetCore.Hosting.Diagnostics: Request starting HTTP/1.1 POST /api/checkout/1043", new[] { "1043" })]
     [InlineData("User 3f2a9c1e-0b7d-4c55-9e1a-2b3c4d5e6f70 (ana@example.com) could not load 'settings.json'",
@@ -181,6 +225,122 @@ public class GroupingTests
         Assert.Equal(1, group.Count);
         Assert.Equal(1, group.DuplicatesSkipped);
         Assert.Contains("IX_Users_Email", group.Fingerprint.Key, StringComparison.Ordinal);
+    }
+
+    private static readonly string[] CompletedTransactionTop =
+    [
+        "      System.InvalidOperationException: Transaction is already completed",
+        "         at Npgsql.NpgsqlCommand.set_DbTransaction(DbTransaction value)",
+        "         at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)",
+        "         at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.MoveNextAsync()",
+    ];
+
+    // EF logs a failed query before rethrowing it, so its copy stops at EF's frames; it writes the exception twice.
+    private static readonly string[] EfQueryFailed =
+    [
+        "fail: Microsoft.EntityFrameworkCore.Query[10100]",
+        "      An exception occurred while iterating over the results of a query for context type 'Plantitask.Infrastructure.Data.ApplicationDbContext'.",
+        .. CompletedTransactionTop,
+        .. CompletedTransactionTop,
+    ];
+
+    private static readonly string[] BroadcastFailed =
+    [
+        "fail: Plantitask.Api.Services.TreeProgressBroadcaster[0]",
+        "      Error broadcasting tree update to group 2069d36e-dd45-4e1e-8272-005f95be901b",
+        .. CompletedTransactionTop,
+        "         at Microsoft.EntityFrameworkCore.Query.ShapedQueryCompilingExpressionVisitor.SingleOrDefaultAsync[TSource](IAsyncEnumerable`1 asyncEnumerable, CancellationToken cancellationToken)",
+        @"         at Plantitask.Infrastructure.Services.DashboardService.GetGroupTreeProgressAsync(Guid groupId) in C:\src\DashboardService.cs:line 359",
+        @"         at Plantitask.Api.Services.TreeProgressBroadcaster.BroadcastTreeUpdateAsync(Guid groupId) in C:\src\TreeProgressBroadcaster.cs:line 38",
+    ];
+
+    [Fact]
+    public void A_library_copy_logged_before_the_rethrow_joins_the_apps_fuller_copy()
+    {
+        var result = Group([.. EfQueryFailed, .. BroadcastFailed]);
+
+        var group = Assert.Single(result.Groups);
+        Assert.Equal((1, 1), (group.Count, group.DuplicatesSkipped));
+        Assert.Equal("Plantitask.Api.Services.TreeProgressBroadcaster", group.Example.Category);
+        Assert.Contains("DashboardService.GetGroupTreeProgressAsync", group.Fingerprint.Key, StringComparison.Ordinal);
+        Assert.Equal(["Plantitask.Api.Services.TreeProgressBroadcaster", "Microsoft.EntityFrameworkCore.Query"], group.Categories);
+    }
+
+    [Fact]
+    public void A_shorter_copy_logged_after_the_full_one_is_a_duplicate_of_it()
+    {
+        var result = Group([.. BroadcastFailed, .. EfQueryFailed]);
+
+        var group = Assert.Single(result.Groups);
+        Assert.Equal((1, 1), (group.Count, group.DuplicatesSkipped));
+        Assert.Equal("Plantitask.Api.Services.TreeProgressBroadcaster", group.Example.Category);
+    }
+
+    [Fact]
+    public void Copies_whose_frames_part_ways_are_different_failures()
+    {
+        string[] other =
+        [
+            "fail: Plantitask.Api.Services.KanbanBroadcaster[0]",
+            "      Error broadcasting the board",
+            "      System.InvalidOperationException: Transaction is already completed",
+            "         at Npgsql.NpgsqlCommand.set_DbTransaction(DbTransaction value)",
+            @"         at Plantitask.Infrastructure.Services.KanbanService.GetBoardAsync(Guid groupId) in C:\src\KanbanService.cs:line 77",
+        ];
+
+        var result = Group([.. EfQueryFailed, .. other]);
+
+        Assert.Equal(2, result.Groups.Count);
+        Assert.Equal(0, result.DuplicatesSkipped);
+    }
+
+    private static string[] RedisDown(string caller, string host = "localhost:6379") =>
+    [
+        "fail: Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddleware[1]",
+        "      An unhandled exception has occurred while executing the request.",
+        $"      StackExchange.Redis.RedisConnectionException: The message timed out in the backlog attempting to send because no connection became available (5000ms) - Last Connection Exception: It was not possible to connect to the redis server(s) {host}/Interactive. ConnectTimeout, command=GET, timeout: 5000, inst: 0, qu: 0",
+        $"       ---> StackExchange.Redis.RedisConnectionException: It was not possible to connect to the redis server(s) {host}/Interactive. ConnectTimeout",
+        "         --- End of inner exception stack trace ---",
+        @$"         at Plantitask.Infrastructure.Services.RedisService.{caller}(String key) in C:\src\RedisService.cs:line 33",
+        @"         at Plantitask.Api.Controllers.AuthController.Handle() in C:\src\AuthController.cs:line 45",
+    ];
+
+    [Fact]
+    public void A_server_that_cannot_be_reached_is_one_problem_whichever_method_called_it()
+    {
+        var result = Group([.. RedisDown("GetRefreshTokenAsync"), .. RedisDown("IsEmailVerifiedAsync"), .. RedisDown("GetRefreshTokenAsync")]);
+
+        var group = Assert.Single(result.Groups);
+        Assert.Equal(3, group.Count);
+        Assert.Equal(
+            ["Plantitask.Infrastructure.Services.RedisService.GetRefreshTokenAsync", "Plantitask.Infrastructure.Services.RedisService.IsEmailVerifiedAsync"],
+            group.Places);
+        Assert.DoesNotContain("RedisService", group.Fingerprint.Key, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Two_servers_that_cannot_be_reached_are_two_problems()
+    {
+        var result = Group([.. RedisDown("GetRefreshTokenAsync"), .. RedisDown("GetRefreshTokenAsync", host: "cache.internal:6379")]);
+
+        Assert.Equal(2, result.Groups.Count);
+    }
+
+    [Fact]
+    public void Other_exceptions_still_split_by_the_method_that_threw_them()
+    {
+        string[] Empty(string method) =>
+        [
+            "fail: Plantitask.Api.Handlers.GlobalExceptionHandler[0]",
+            "      Unhandled exception",
+            "      System.InvalidOperationException: Sequence contains no elements",
+            @$"         at Plantitask.Infrastructure.Services.TaskService.{method}(Guid id) in C:\src\TaskService.cs:line 42",
+        ];
+
+        var result = Group([.. Empty("GetAsync"), .. Empty("MoveAsync")]);
+
+        Assert.Equal(2, result.Groups.Count);
+        Assert.All(result.Groups, g => Assert.Single(g.Places));
     }
 
     [Fact]
@@ -327,6 +487,7 @@ public class GroupingTests
               "libraryPrefixes": ["PayPalCheckoutSdk."],
               "sqlStates": { "P0001": "raise_exception" },
               "hints": { "System.NullReferenceException": "Check the profile lookup." },
+              "connectionFailures": ["RabbitMQ.Client.Exceptions.ConnectFailureException"],
             }
             """);
         try
@@ -339,6 +500,7 @@ public class GroupingTests
             Assert.Equal("raise_exception", options.SqlStates["P0001"]);
             Assert.True(options.SqlStates.ContainsKey("23505"));
             Assert.Equal("Check the profile lookup.", options.Hints["System.NullReferenceException"]);
+            Assert.Equal([.. LogLensOptions.DefaultConnectionFailures, "RabbitMQ.Client.Exceptions.ConnectFailureException"], options.ConnectionFailures);
         }
         finally
         {
