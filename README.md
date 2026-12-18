@@ -1,4 +1,17 @@
 <p align="center">
+# LogLens
+</p>
+
+<p align="center">
+**A Windows app that points .NET developers to the right problem in their logs, and explains it with an AI model
+that runs on their own PC.**
+</p>
+
+<p align="center">
+<img width="256" height="256" alt="mac_256" src="https://github.com/user-attachments/assets/17868c5d-4937-430d-b503-edc3537c1a1e" />
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet" alt=".NET 10" />
   <img src="https://img.shields.io/badge/WinUI-3-0078D4" alt="WinUI 3" />
   <img src="https://img.shields.io/badge/Windows%20App%20SDK-2.7-0078D4" alt="Windows App SDK" />
@@ -7,11 +20,6 @@
   <a href="https://github.com/IgnjatRadojicic/LogLens/releases"><img src="https://img.shields.io/github/v/release/IgnjatRadojicic/LogLens?include_prereleases" alt="Release" /></a>
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license" />
 </p>
-
-# LogLens
-
-**A Windows app that points .NET developers to the right problem in their logs, and explains it with an AI model
-that runs on their own PC.**
 
 A log file from a busy day can hold thousands of lines: the same exception written by three loggers, warnings that
 repeat every few seconds, and somewhere in between the one failure that actually matters. LogLens reads the log,
