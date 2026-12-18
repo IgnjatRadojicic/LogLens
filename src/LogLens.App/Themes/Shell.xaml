@@ -13,11 +13,11 @@
         <ResourceDictionary Source="ms-appx:///Themes/Icons.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
-    <!-- Status bar: Visual Studio 2022's colours for no solution / ready / debugging. -->
-    <SolidColorBrush x:Key="StatusBarNoLogBrush" Color="#68217A" />
-    <SolidColorBrush x:Key="StatusBarReadyBrush" Color="#007ACC" />
-    <SolidColorBrush x:Key="StatusBarBusyBrush" Color="#CA5100" />
-    <SolidColorBrush x:Key="StatusBarForegroundBrush" Color="#FFFFFF" />
+    <!-- Status bar: Visual Studio 2026's StatusBarNoSolution / Default / Building colours (Theme.Dark.pkgdef). -->
+    <SolidColorBrush x:Key="StatusBarNoLogBrush" Color="#1F1F1F" />
+    <SolidColorBrush x:Key="StatusBarReadyBrush" Color="#424242" />
+    <SolidColorBrush x:Key="StatusBarBusyBrush" Color="#403582" />
+    <SolidColorBrush x:Key="StatusBarForegroundBrush" Color="#FAFAFA" />
 
     <!-- Default text: 12 px Segoe UI in Visual Studio's grey. -->
     <Style TargetType="TextBlock">
