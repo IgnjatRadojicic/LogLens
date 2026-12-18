@@ -113,4 +113,26 @@ public class FoundryLocalBackendTests
             @"LogLens could not write this to C:\Users\x\AppData\Local\LogLens\foundry.json, so the next start may try this variant first again.",
             message.Split(Environment.NewLine)[1]);
     }
+
+    [Fact]
+    public async Task Memory_counts_as_free_once_the_host_has_ended()
+    {
+        var checks = 0;
+
+        Assert.True(await FoundryLocalBackend.EndedAsync(() => ++checks < 4, TimeSpan.FromSeconds(30), TimeSpan.FromMilliseconds(1)));
+        Assert.Equal(4, checks);
+    }
+
+    [Fact]
+    public async Task A_host_that_keeps_running_is_reported_as_not_freed() =>
+        Assert.False(await FoundryLocalBackend.EndedAsync(() => true, TimeSpan.FromMilliseconds(20), TimeSpan.FromMilliseconds(1)));
+
+    [Fact]
+    public async Task Closing_LogLens_does_not_wait_for_the_host()
+    {
+        var checks = 0;
+
+        Assert.False(await FoundryLocalBackend.EndedAsync(() => ++checks > 0, TimeSpan.Zero, TimeSpan.FromMinutes(5)));
+        Assert.Equal(1, checks);
+    }
 }

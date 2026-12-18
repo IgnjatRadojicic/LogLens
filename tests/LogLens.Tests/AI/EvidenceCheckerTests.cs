@@ -1,3 +1,4 @@
+using LogLens.AI.Backends;
 using LogLens.AI.Explaining;
 using LogLens.Core;
 using LogLens.Core.Grouping;
@@ -13,6 +14,8 @@ public class EvidenceCheckerTests
         Problem group: exception
         Exception chain:
           StackExchange.Redis.RedisConnectionException: It was not possible to connect to the redis server(s) localhost:6379/Interactive.
+        Your code, nearest the cause first:
+          at Shop.Api.TaskService.CreateAsync() in TaskService.cs:line 12
         Logged just before:
         - Information Shop.Api.TaskService: User 9b2259f7… creating task
         """);
@@ -22,68 +25,110 @@ public class EvidenceCheckerTests
     private static readonly ErrorGroup AnyGroup =
         new LogAnalyzer().AnalyzeFile(Samples.Path("serilog-compact.clef")).Grouping.Groups[0];
 
-    private static Explanation Explained(int line, Evidence? evidence = null) =>
-        new("Redis down", ProblemKind.Crash, "infrastructure", ProblemSeverity.High, "W", "Redis is not running on localhost:6379.", "S", line)
-        {
-            Evidence = evidence,
-        };
+    private static Explanation Explained(int line) =>
+        new("Redis down", ProblemKind.Crash, "infrastructure", ProblemSeverity.High, "W", "Redis is not running on localhost:6379.", "S", line);
 
     private static ChatResponse Say(string text) => new(new ChatMessage(ChatRole.Assistant, text));
-
-    private static ChatResponse Cause(string cause) => Say($$"""{"whatHappened": "W", "likelyCause": "{{cause}}"}""");
 
     [Fact]
     public void Content_lines_are_labelled_and_found_by_their_number_and_headers_are_not()
     {
         Assert.StartsWith("[1] Problem group: exception", Input, StringComparison.Ordinal);
-        Assert.Equal(RealQuote, ProblemPrompt.LabelledLine(Input, 2));
+        Assert.Equal("  " + RealQuote, ProblemPrompt.LabelledLine(Input, 2)); // the indent stays
         Assert.Contains("\nException chain:\n", Input.ReplaceLineEndings("\n"), StringComparison.Ordinal); // headers get no label
         Assert.Null(ProblemPrompt.LabelledLine(Input, 9));
     }
 
     [Fact]
-    public async Task The_pointed_at_line_is_copied_and_yes_then_no_is_high()
+    public async Task The_pointed_at_line_is_copied_and_a_clear_yes_is_high()
     {
-        var model = new FakeChatClient(Say("Yes."), Say("No."));
+        var model = new FakeChatClient(Say("Yes."));
 
         var explanation = await new EvidenceChecker(model).CheckAsync(Input, Explained(2));
 
         Assert.Equal((EvidenceLevel.High, RealQuote), (explanation.Evidence?.Level, explanation.EvidenceQuote));
-        Assert.Equal(2, model.Calls);
+        Assert.Equal(1, model.Calls);
     }
 
     [Theory]
-    [InlineData(0, "the log does not state the cause")]
+    [InlineData(0, "the model found no line for it")]
+    [InlineData(1, "the model pointed at a detail about the group, not at what was logged")]
     [InlineData(9, "the model pointed at line 9, which does not exist")]
-    public async Task No_line_or_a_missing_line_is_medium_without_asking(int line, string reason)
+    public async Task No_line_of_the_log_is_low_without_asking(int line, string why)
     {
         var model = new FakeChatClient();
 
         var explanation = await new EvidenceChecker(model).CheckAsync(Input, Explained(line));
 
-        Assert.Equal((new Evidence(EvidenceLevel.Medium, reason), ""), (explanation.Evidence, explanation.EvidenceQuote));
+        Assert.Equal((new Evidence(EvidenceLevel.Low, $"nothing in the log backs this cause: {why}"), ""), (explanation.Evidence, explanation.EvidenceQuote));
         Assert.Equal(0, model.Calls);
     }
 
     [Fact]
-    public async Task No_to_the_question_is_medium_without_asking_the_opposite()
+    public async Task A_stack_frame_is_medium_without_asking()
     {
-        var model = new FakeChatClient(Say("No."));
+        var model = new FakeChatClient();
 
-        var explanation = await new EvidenceChecker(model).CheckAsync(Input, Explained(2));
+        var explanation = await new EvidenceChecker(model).CheckAsync(Input, Explained(3));
 
-        Assert.Equal(EvidenceLevel.Medium, explanation.Evidence?.Level);
-        Assert.Equal(1, model.Calls);
+        Assert.Equal((EvidenceLevel.Medium, "at Shop.Api.TaskService.CreateAsync() in TaskService.cs:line 12"), (explanation.Evidence?.Level, explanation.EvidenceQuote));
+        Assert.Equal(0, model.Calls);
     }
 
     [Theory]
-    [InlineData("Yes.")]
+    [InlineData("No.")]
     [InlineData("The line suggests it.")]
-    public async Task Yes_to_both_ways_or_no_clear_answer_is_medium(string opposite)
+    public async Task Anything_but_a_clear_yes_is_medium(string answer)
     {
-        var explanation = await new EvidenceChecker(new FakeChatClient(Say("Yes"), Say(opposite))).CheckAsync(Input, Explained(2));
+        var explanation = await new EvidenceChecker(new FakeChatClient(Say(answer))).CheckAsync(Input, Explained(2));
 
-        Assert.Equal(EvidenceLevel.Medium, explanation.Evidence?.Level);
+        Assert.Equal((EvidenceLevel.Medium, RealQuote), (explanation.Evidence?.Level, explanation.EvidenceQuote));
+    }
+
+    [Theory]
+    [InlineData("Yes.", EvidenceLevel.High)]
+    [InlineData("No.", EvidenceLevel.Medium)]
+    public async Task Every_sentence_of_the_cause_must_be_stated(string second, EvidenceLevel expected)
+    {
+        var model = new FakeChatClient(Say("Yes."), Say(second));
+
+        var explanation = await new EvidenceChecker(model).CheckAsync(
+            Input, Explained(2) with { LikelyCause = "Redis on localhost:6379 (v7.2) did not answer. It is stopped." });
+
+        Assert.Equal(expected, explanation.Evidence?.Level);
+        Assert.Equal(2, model.Calls);
+    }
+
+    [Theory]
+    [InlineData("Redis is likely down.")]
+    [InlineData("Redis did not answer. It MIGHT be stopped.")]
+    [InlineData("This could be a network problem.")]
+    public async Task A_cause_worded_as_a_guess_is_medium_without_asking(string cause)
+    {
+        var model = new FakeChatClient();
+
+        var explanation = await new EvidenceChecker(model).CheckAsync(Input, Explained(2) with { LikelyCause = cause });
+
+        Assert.Equal(new Evidence(EvidenceLevel.Medium, "the model itself words this cause as a guess"), explanation.Evidence);
+        Assert.Equal(0, model.Calls);
+    }
+
+    [Fact]
+    public async Task Could_not_is_no_guess()
+    {
+        var explanation = await new EvidenceChecker(new FakeChatClient(Say("Yes."))).CheckAsync(
+            Input, Explained(2) with { LikelyCause = "The app could not reach Redis." });
+
+        Assert.Equal(EvidenceLevel.High, explanation.Evidence?.Level);
+    }
+
+    [Fact]
+    public void Without_an_exception_only_logged_lines_get_a_number()
+    {
+        const string text = "Level: Warning\nOccurrences: 1\nMessage:\n- The disk is full";
+
+        Assert.Equal("Level: Warning\nOccurrences: 1\nMessage:\n[1] - The disk is full", ProblemPrompt.Label(text, labelDetails: false));
+        Assert.Contains("[2] Occurrences: 1", ProblemPrompt.Label(text), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -94,55 +139,84 @@ public class EvidenceCheckerTests
         Assert.Equal(new Evidence(EvidenceLevel.Medium, "the check could not run"), explanation.Evidence);
     }
 
-    [Fact]
-    public async Task When_every_sample_agrees_the_level_stays()
+    [Theory]
+    [InlineData(ProblemKind.Crash)]
+    [InlineData(ProblemKind.HandledFailure)]
+    [InlineData(ProblemKind.Unknown)]
+    public async Task A_clear_yes_to_deliberate_and_a_clear_no_to_broken_is_expected(ProblemKind written)
     {
-        var model = new FakeChatClient(
-            Cause("Redis is down"), Cause("The Redis server is not running"), Cause("Nothing listens on localhost:6379"),
-            Say("Yes"), Say("No"), Say("Yes"), Say("No"), Say("Yes"), Say("No"));
+        var model = new FakeChatClient(Say("Yes."), Say("No."));
 
-        var evidence = await new EvidenceChecker(model).DoubleCheckAsync(AnyGroup, Explained(2, new(EvidenceLevel.High, "the log states the cause")));
+        var explanation = await new EvidenceChecker(model).CheckKindAsync(AnyGroup, Explained(2) with { Kind = written });
 
-        Assert.Equal((EvidenceLevel.High, true, null), (evidence.Level, evidence.DoubleChecked, evidence.AlternativeCause));
-        Assert.Equal(9, model.Calls);
+        Assert.Equal(Explained(2) with { Kind = ProblemKind.Expected }, explanation); // nothing else changes
+        Assert.Equal(2, model.Calls);
+    }
+
+    [Theory]
+    [InlineData("Yes.", "Yes.", 2)]
+    [InlineData("Yes.", "Perhaps.", 2)]
+    [InlineData("No.", "No.", 1)]
+    [InlineData("No.", "Yes.", 1)]
+    [InlineData("Perhaps.", "No.", 1)]
+    [InlineData("", "No.", 1)]
+    public async Task Any_other_pair_of_answers_leaves_the_kind_as_written(string deliberate, string broken, int calls)
+    {
+        var model = new FakeChatClient(Say(deliberate), Say(broken));
+
+        var explanation = await new EvidenceChecker(model).CheckKindAsync(AnyGroup, Explained(2) with { Kind = ProblemKind.HandledFailure });
+
+        Assert.Equal(ProblemKind.HandledFailure, explanation.Kind);
+        Assert.Equal(calls, model.Calls);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_failed_kind_question_leaves_the_kind_as_written(bool firstAnswered)
+    {
+        // a timeout arrives as a TaskCanceledException while the caller's token is not cancelled
+        var timeout = new TaskCanceledException("slow");
+        var model = firstAnswered ? new FakeChatClient(Say("Yes."), timeout) : new FakeChatClient(timeout);
+
+        var explanation = await new EvidenceChecker(model).CheckKindAsync(AnyGroup, Explained(2));
+
+        Assert.Equal(ProblemKind.Crash, explanation.Kind);
+        Assert.Equal(firstAnswered ? 2 : 1, model.Calls);
     }
 
     [Fact]
-    public async Task When_one_sample_agrees_the_level_drops_and_the_majority_cause_is_shown()
+    public async Task A_kind_that_is_already_expected_is_not_asked_about()
     {
-        var model = new FakeChatClient(
-            Cause("A firewall blocks the port"), Cause("Redis is down"), Cause("The firewall drops the connection"),
-            Say("No"),                         // sample 1 vs shown: new group
-            Say("Yes"), Say("No"),             // sample 2 vs shown: joins it
-            Say("No"), Say("Yes"), Say("No")); // sample 3 vs shown, then vs sample 1: joins sample 1
+        var model = new FakeChatClient();
 
-        var evidence = await new EvidenceChecker(model).DoubleCheckAsync(AnyGroup, Explained(2, new(EvidenceLevel.High, "the log states the cause")));
+        var explanation = await new EvidenceChecker(model).CheckKindAsync(AnyGroup, Explained(2) with { Kind = ProblemKind.Expected });
 
-        Assert.Equal(EvidenceLevel.Medium, evidence.Level);
-        Assert.Equal("1 of 3 samples agree with this cause", evidence.Reason);
-        Assert.Equal("A firewall blocks the port", evidence.AlternativeCause);
+        Assert.Equal(ProblemKind.Expected, explanation.Kind);
+        Assert.Equal(0, model.Calls);
     }
 
     [Fact]
-    public async Task When_no_sample_agrees_the_level_is_low()
+    public async Task Cancelling_during_a_kind_question_ends_the_call()
     {
-        var model = new FakeChatClient(
-            Cause("A deadlock"), Cause("The isolation level"), Cause("A subscription state"),
-            Say("No"), Say("No"), Say("No"), Say("No"), Say("No"), Say("No"));
+        using var stop = new CancellationTokenSource();
+        var model = new FakeChatClient((Func<CancellationToken, Task<ChatResponse>>)(token =>
+        {
+            stop.Cancel();
+            return Task.FromCanceled<ChatResponse>(token);
+        }));
 
-        var evidence = await new EvidenceChecker(model).DoubleCheckAsync(AnyGroup, Explained(0, new(EvidenceLevel.Medium, "the log does not state the cause")));
-
-        Assert.Equal((EvidenceLevel.Low, null), (evidence.Level, evidence.AlternativeCause));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => new EvidenceChecker(model).CheckKindAsync(AnyGroup, Explained(2), stop.Token));
     }
 
-    [Fact]
-    public async Task Too_few_readable_samples_keep_the_level()
+    [Theory]
+    [InlineData(EvidenceChecker.DeliberateQuestion, "No.")]
+    [InlineData(EvidenceChecker.BrokenQuestion, "Yes.")]
+    public async Task The_mock_model_calls_its_problems_real_failures(string question, string answer)
     {
-        var model = new FakeChatClient(Say("Sorry."), Say("{\"whatHappened\": \"W\"}"), Cause("Redis is down"));
+        var response = await MockExplanationBackend.CreateChatClient().GetResponseAsync($"Message: SmtpException\n\n{question}");
 
-        var evidence = await new EvidenceChecker(model).DoubleCheckAsync(AnyGroup, Explained(2, new(EvidenceLevel.High, "the log states the cause")));
-
-        Assert.Equal((EvidenceLevel.High, true), (evidence.Level, evidence.DoubleChecked));
-        Assert.EndsWith("double-check incomplete", evidence.Reason, StringComparison.Ordinal);
+        Assert.Equal(answer, response.Text);
     }
 }

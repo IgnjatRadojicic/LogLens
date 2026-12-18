@@ -1,5 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
+using LogLens.AI.Explaining;
 using LogLens.AI.Foundry;
 using Microsoft.Extensions.AI;
 
@@ -59,11 +61,21 @@ public sealed class MockExplanationBackend : IExplanationBackend
         {
             await Task.Delay(AnswerDelay, cancellationToken);
             var prompt = messages.LastOrDefault(m => m.Role == ChatRole.User)?.Text ?? "";
-            if (prompt.EndsWith(YesNoEnding, StringComparison.Ordinal))
+            // the kind check's questions: every canned problem is a real failure, so its kind stays
+            if (prompt.EndsWith(EvidenceChecker.DeliberateQuestion, StringComparison.Ordinal))
             {
-                // the evidence check's questions: yes to the question, no to its opposite
-                var opposite = prompt.Contains("does not say", StringComparison.Ordinal) || prompt.Contains("different causes", StringComparison.Ordinal);
-                return Reply(opposite ? "No." : "Yes.");
+                return Reply("No.");
+            }
+
+            if (prompt.EndsWith(EvidenceChecker.BrokenQuestion, StringComparison.Ordinal))
+            {
+                return Reply("Yes.");
+            }
+
+            // the evidence check's question
+            if (prompt.EndsWith(EvidenceChecker.StatedQuestion, StringComparison.Ordinal))
+            {
+                return Reply("Yes.");
             }
 
             var match = Answers
@@ -81,9 +93,16 @@ public sealed class MockExplanationBackend : IExplanationBackend
         private static ChatResponse Reply(string text) =>
             new(new ChatMessage(ChatRole.Assistant, text)) { ModelId = "mock-phi-4-mini", FinishReason = ChatFinishReason.Stop };
 
-        public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
-            IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
+        public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
+            IEnumerable<ChatMessage> messages, ChatOptions? options = null,
+            [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            var response = await GetResponseAsync(messages, options, cancellationToken);
+            foreach (var update in response.ToChatResponseUpdates())
+            {
+                yield return update;
+            }
+        }
 
         public object? GetService(Type serviceType, object? serviceKey = null) => null;
 
@@ -91,8 +110,6 @@ public sealed class MockExplanationBackend : IExplanationBackend
         {
         }
     }
-
-    private const string YesNoEnding = "Answer with exactly Yes or No.";
 
     private const string Generic =
         """{"title": "Repeated warning from the app", "kind": "handled-failure", "category": "other", "severity": "low", "logShows": "The app logged the same warning several times and carried on.", "likelyCause": "A lookup or check that fails now and then; the log alone does not say why.", "suggestedFix": "Find where the message is logged and decide whether it needs handling or a lower level.", "evidenceLine": 0}""";

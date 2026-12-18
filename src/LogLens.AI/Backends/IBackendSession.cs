@@ -7,8 +7,8 @@ namespace LogLens.AI.Backends;
 /// through <see cref="ChatClient"/>. Disposing it frees the model's memory.
 /// </summary>
 /// <remarks>
-/// Async dispose because Foundry Local's cleanup (unloading the model, stopping its web service) talks to another
-/// process and can take a while; Phi Silica's cleanup is instant and simply finishes at once.
+/// Async dispose because Foundry Local's cleanup (leaving the process the model runs in, and waiting
+/// for it to end) can take a while; Phi Silica's cleanup is instant and simply finishes at once.
 /// </remarks>
 public interface IBackendSession : IAsyncDisposable
 {
@@ -20,4 +20,14 @@ public interface IBackendSession : IAsyncDisposable
 
     /// <summary>The loaded model, for <c>ProblemExplainer</c>. Valid until the session is disposed.</summary>
     IChatClient ChatClient { get; }
+
+    /// <summary>
+    /// Ends the session and waits until the model's memory is free, also while a stopped answer is still being written.
+    /// False when it could not be freed. For a program that keeps running; one that is ending only needs to dispose.
+    /// </summary>
+    async Task<bool> UnloadAsync()
+    {
+        await DisposeAsync();
+        return true;
+    }
 }

@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using LogLens.AI.Explaining;
 using LogLens.AI.Foundry;
 using LogLens.Core;
@@ -22,7 +23,7 @@ public class ProblemExplainerTests
     [Fact]
     public async Task A_good_first_answer_is_explained_in_one_attempt()
     {
-        var model = new FakeChatClient(Answer(Good));
+        var model = new FakeChatClient(Answer(Good), Answer("No."));
 
         var result = await new ProblemExplainer(model).ExplainAsync(BiggestGroup);
 
@@ -30,27 +31,63 @@ public class ProblemExplainerTests
         Assert.Equal("Duplicate email", result.Explanation.Title);
         Assert.Equal((1, null, "fake-model"), (result.Attempts, result.Error, result.ModelId));
         Assert.Same(BiggestGroup, result.Group);
-        Assert.Single(model.Requests);
-        Assert.Equal(EvidenceLevel.Medium, result.Explanation.Evidence?.Level); // no quote: nothing more to ask
+        Assert.Equal(EvidenceLevel.Low, result.Explanation.Evidence?.Level); // no line: only the kind is asked about
+        Assert.Equal(2, model.Requests.Count);
+        Assert.EndsWith(EvidenceChecker.DeliberateQuestion, model.Requests[1].Messages[^1].Text, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task The_line_the_model_points_at_is_copied_and_checked_both_ways()
+    public async Task The_explanation_is_streamed_so_stopping_ends_it_at_once()
     {
-        var line = ProblemPrompt.LabelledLine(ProblemPrompt.For(BiggestGroup)[1].Text, 2)!;
-        var model = new FakeChatClient(Answer(Good.Replace("}", ", \"evidenceLine\": 2}", StringComparison.Ordinal)), Answer("Yes."), Answer("No."));
+        var model = new FakeChatClient(Answer(Good), Answer("No."));
+
+        await new ProblemExplainer(model).ExplainAsync(BiggestGroup);
+
+        Assert.Equal((1, 2), (model.Streamed, model.Requests.Count)); // the short yes/no question is not
+    }
+
+    [Fact]
+    public async Task The_line_the_model_points_at_is_copied_and_checked()
+    {
+        var input = ProblemPrompt.For(BiggestGroup)[1].Text;
+        var number = Enumerable.Range(1, 40).First(n => ProblemPrompt.IsContent(ProblemPrompt.LabelledLine(input, n)!));
+        var line = ProblemPrompt.LabelledLine(input, number)!.Trim();
+        var model = new FakeChatClient(Answer(Good.Replace("}", $", \"evidenceLine\": {number}}}", StringComparison.Ordinal)), Answer("Yes."), Answer("No."));
 
         var result = await new ProblemExplainer(model).ExplainAsync(BiggestGroup);
 
         Assert.Equal((EvidenceLevel.High, line), (result.Explanation?.Evidence?.Level, result.Explanation?.EvidenceQuote));
-        Assert.Equal(3, model.Requests.Count);
+        Assert.Equal(3, model.Requests.Count); // the answer, the line, the kind
         Assert.Contains($"Line: {line}", model.Requests[1].Messages[^1].Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_kind_is_asked_both_ways_about_what_was_logged_and_not_about_the_explanation()
+    {
+        var group = SampleGroups.Single(g => g.Example.Exception?.Type == "System.NullReferenceException");
+        var explained = Good.Replace("\"L\"", "\"The model's own guess\"", StringComparison.Ordinal);
+        var model = new FakeChatClient(Answer(explained), Answer("Yes."), Answer("No."));
+
+        var result = await new ProblemExplainer(model).ExplainAsync(group);
+
+        Assert.Equal(ProblemKind.Expected, result.Explanation?.Kind);
+        var questions = model.Requests.Skip(1).Select(r => Assert.Single(r.Messages).Text).ToList();
+        Assert.Equal(2, questions.Count);
+        Assert.EndsWith(EvidenceChecker.DeliberateQuestion, questions[0], StringComparison.Ordinal);
+        Assert.EndsWith(EvidenceChecker.BrokenQuestion, questions[1], StringComparison.Ordinal);
+        Assert.All(questions, question =>
+        {
+            Assert.Contains(ProblemPrompt.Cut(group.Example.Message, 200), question, StringComparison.Ordinal);
+            Assert.Contains("System.NullReferenceException: ", question, StringComparison.Ordinal);
+            Assert.DoesNotContain("Duplicate email", question, StringComparison.Ordinal);
+            Assert.DoesNotContain("The model's own guess", question, StringComparison.Ordinal);
+        });
     }
 
     [Fact]
     public async Task The_request_is_the_prompt_with_the_answer_budget_low_temperature_and_json_mode()
     {
-        var model = new FakeChatClient(Answer(Good));
+        var model = new FakeChatClient(Answer(Good), Answer("No."));
 
         await new ProblemExplainer(model).ExplainAsync(BiggestGroup);
 
@@ -64,7 +101,7 @@ public class ProblemExplainerTests
     [Fact]
     public async Task An_unreadable_answer_is_asked_again_with_the_readers_reason()
     {
-        var model = new FakeChatClient(Answer("The email already exists."), Answer(Good));
+        var model = new FakeChatClient(Answer("The email already exists."), Answer(Good), Answer("No."));
 
         var result = await new ProblemExplainer(model).ExplainAsync(BiggestGroup);
 
@@ -81,7 +118,7 @@ public class ProblemExplainerTests
     [Fact]
     public async Task An_answer_cut_off_at_its_limit_is_asked_again_to_be_shorter()
     {
-        var model = new FakeChatClient(Answer(Good[..80], ChatFinishReason.Length), Answer(Good));
+        var model = new FakeChatClient(Answer(Good[..80], ChatFinishReason.Length), Answer(Good), Answer("No."));
 
         await new ProblemExplainer(model).ExplainAsync(BiggestGroup);
 
@@ -109,7 +146,7 @@ public class ProblemExplainerTests
     public async Task The_retry_note_fits_inside_the_prompt_budget_even_for_the_biggest_group()
     {
         var longReason = "The answer's JSON is invalid: " + new string('x', 1000);
-        var model = new FakeChatClient(Answer("{ broken " + longReason + " }"), Answer(Good));
+        var model = new FakeChatClient(Answer("{ broken " + longReason + " }"), Answer(Good), Answer("No."));
 
         await new ProblemExplainer(model).ExplainAsync(BiggestGroup);
 
@@ -145,7 +182,7 @@ public class ProblemExplainerTests
         var counted = Answer(Good);
         counted.Usage = new UsageDetails { InputTokenCount = 908, OutputTokenCount = 217 };
 
-        var result = await new ProblemExplainer(new FakeChatClient(Answer("no json"), counted)).ExplainAsync(BiggestGroup);
+        var result = await new ProblemExplainer(new FakeChatClient(Answer("no json"), counted, Answer("No."))).ExplainAsync(BiggestGroup);
 
         Assert.Equal(2, result.Attempts);
         Assert.Equal(908, result.InputTokens);
@@ -164,6 +201,9 @@ public class ProblemExplainerTests
 
         public List<(IReadOnlyList<ChatMessage> Messages, ChatOptions? Options)> Requests { get; } = [];
 
+        /// <summary>How many of the requests were streamed.</summary>
+        public int Streamed { get; private set; }
+
         public Task<ChatResponse> GetResponseAsync(
             IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
         {
@@ -177,9 +217,17 @@ public class ProblemExplainerTests
             };
         }
 
-        public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
-            IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException("ProblemExplainer does not stream.");
+        public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
+            IEnumerable<ChatMessage> messages, ChatOptions? options = null,
+            [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            Streamed++;
+            var response = await GetResponseAsync(messages, options, cancellationToken);
+            foreach (var update in response.ToChatResponseUpdates())
+            {
+                yield return update;
+            }
+        }
 
         public object? GetService(Type serviceType, object? serviceKey = null) => null;
 

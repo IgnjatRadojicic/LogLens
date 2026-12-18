@@ -5,127 +5,114 @@ using Microsoft.Extensions.AI;
 namespace LogLens.AI.Explaining;
 
 /// <summary>
-/// Rates how well the log backs an explanation's likely cause (docs/evidence-check.md). The model only supplies
-/// material: a quote, yes/no answers, sampled causes; the level is decided here by fixed rules.
+/// Rates how well the log backs an explanation's likely cause. The model only supplies material: a line number and
+/// yes/no answers; the level is decided here by fixed rules. The kind check (<see cref="CheckKindAsync"/>) works the
+/// same way.
 /// </summary>
 public sealed partial class EvidenceChecker(IChatClient chatClient)
 {
     /// <summary>With logprobs, an answer is clear only when yes (or no) has at least this share of yes + no.</summary>
     public const double ClearShare = 0.8;
 
-    /// <summary>How many cause-only samples the double-check asks for.</summary>
-    public const int Samples = 3;
+    /// <summary>The evidence check's question, asked below the line and one sentence of the cause.</summary>
+    internal const string StatedQuestion = "Does the line state this cause? Answer with exactly No or Yes.";
 
-    /// <summary>Enough randomness that a guessing model lands on different causes.</summary>
-    public const float SampleTemperature = 0.7f;
+    /// <summary>The kind check's question, asked below what was logged; a clear yes is needed for expected.</summary>
+    internal const string DeliberateQuestion = "Does this report a deliberate limit or check doing its job? Answer with exactly No or Yes.";
 
-    private const int SampleTokenBudget = 200;
+    /// <summary>The opposite of <see cref="DeliberateQuestion"/>; a clear no is needed for expected.</summary>
+    internal const string BrokenQuestion = "Does this report that something broke or went wrong? Answer with exactly No or Yes.";
 
     private const int LogprobCandidates = 5;
 
     /// <summary>
-    /// Copies the line the model pointed at (<see cref="Explanation.EvidenceLine"/>) from <paramref name="input"/>, then
-    /// asks the model both ways whether that line states the cause. Returns the explanation with the quote and level.
+    /// Copies the line the model pointed at (<see cref="Explanation.EvidenceLine"/>) from <paramref name="input"/> and
+    /// rates the cause: Low when that is no line of what was logged, High when the cause is worded as a fact and the
+    /// line states every sentence of it, Medium otherwise. Returns the explanation with the quote and level.
     /// </summary>
     /// <param name="input">The labelled user message the model answered (<see cref="ProblemPrompt.Label"/>).</param>
     public async Task<Explanation> CheckAsync(string input, Explanation explanation, CancellationToken cancellationToken = default)
     {
+        Explanation Rated(EvidenceLevel level, string reason) => explanation with { Evidence = new Evidence(level, reason) };
+
         if (explanation.EvidenceLine <= 0)
         {
-            return explanation with { Evidence = new Evidence(EvidenceLevel.Medium, "the log does not state the cause") };
+            return Rated(EvidenceLevel.Low, "nothing in the log backs this cause: the model found no line for it");
         }
 
-        if (ProblemPrompt.LabelledLine(input, explanation.EvidenceLine) is not { Length: > 0 } quote)
+        if (ProblemPrompt.LabelledLine(input, explanation.EvidenceLine) is not { } line)
         {
-            return explanation with { Evidence = new Evidence(EvidenceLevel.Medium, $"the model pointed at line {explanation.EvidenceLine}, which does not exist") };
+            return Rated(EvidenceLevel.Low, $"nothing in the log backs this cause: the model pointed at line {explanation.EvidenceLine}, which does not exist");
         }
 
-        var cause = explanation.LikelyCause;
-        Evidence evidence;
+        if (!ProblemPrompt.IsContent(line))
+        {
+            return Rated(EvidenceLevel.Low, "nothing in the log backs this cause: the model pointed at a detail about the group, not at what was logged");
+        }
+
+        explanation = explanation with { EvidenceQuote = line.Trim() };
+        if (ProblemPrompt.IsFrame(line))
+        {
+            return Rated(EvidenceLevel.Medium, "the log shows where it failed, but not this cause");
+        }
+
+        if (Hedge().IsMatch(explanation.LikelyCause))
+        {
+            return Rated(EvidenceLevel.Medium, "the model itself words this cause as a guess");
+        }
+
         try
         {
-            evidence = await ConfirmAsync(
-                $"Line: {quote}\nClaim: {cause}\nDoes the line state this cause? Answer with exactly Yes or No.",
-                $"Line: {quote}\nClaim: {cause}\nIs this cause something the line does not say? Answer with exactly Yes or No.",
-                cancellationToken)
-                ? new Evidence(EvidenceLevel.High, "the log states the cause")
-                : new Evidence(EvidenceLevel.Medium, "the quoted line does not state the cause");
+            return await StatesAsync(explanation.EvidenceQuote, explanation.LikelyCause, cancellationToken)
+                ? Rated(EvidenceLevel.High, "the log states the cause")
+                : Rated(EvidenceLevel.Medium, "the log shows the problem, but not this cause");
         }
         catch (Exception e) when (e is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
-            evidence = new Evidence(EvidenceLevel.Medium, "the check could not run");
+            return Rated(EvidenceLevel.Medium, "the check could not run");
         }
-
-        return explanation with { EvidenceQuote = quote, Evidence = evidence };
     }
 
     /// <summary>
-    /// Asks for <see cref="Samples"/> more causes with some randomness and compares them with the shown one. Can only
-    /// lower the level. The client's exceptions go to the caller, as in <see cref="ProblemExplainer"/>.
+    /// True when the line states every sentence of the cause. One question per sentence, so a true first half cannot
+    /// carry a guess in the second along with it; stops at the first sentence without a clear yes.
     /// </summary>
-    public async Task<Evidence> DoubleCheckAsync(ErrorGroup group, Explanation explanation, CancellationToken cancellationToken = default)
+    private async Task<bool> StatesAsync(string line, string cause, CancellationToken cancellationToken)
     {
-        var current = explanation.Evidence ?? new Evidence(EvidenceLevel.Medium, "the log does not state the cause");
-        var samples = new List<string>();
-        for (var i = 0; i < Samples; i++)
+        foreach (var sentence in SentenceEnd().Split(cause.Trim()))
         {
-            var response = await chatClient.GetResponseAsync(ProblemPrompt.CauseOnly(group), SampleOptions(), cancellationToken);
-            if (ExplanationReader.TryReadCause(response.Text, out var cause))
+            if (await AskAsync($"Line: {line}\nClaim: {sentence}\n{StatedQuestion}", cancellationToken) != true)
             {
-                samples.Add(cause);
+                return false;
             }
         }
 
-        if (samples.Count < 2)
-        {
-            return current with { Reason = $"{current.Reason}; double-check incomplete", DoubleChecked = true };
-        }
-
-        var groups = await GroupByMeaningAsync([explanation.LikelyCause, .. samples], cancellationToken);
-        var agreeing = groups[0].Count - 1; // the shown cause opened the first group
-        var alternative = groups.Skip(1).Where(g => g.Count >= 2).MaxBy(g => g.Count)?[0];
-
-        var checkedEvidence = agreeing == samples.Count
-            ? current with { Reason = $"{current.Reason}; all {samples.Count} samples agree" }
-            : agreeing > 0
-                ? new Evidence(Lower(current.Level), $"{agreeing} of {samples.Count} samples agree with this cause")
-                : new Evidence(EvidenceLevel.Low, $"none of {samples.Count} samples agrees with this cause");
-        return checkedEvidence with { DoubleChecked = true, AlternativeCause = alternative };
+        return true;
     }
 
     /// <summary>
-    /// Sorts causes into groups of the same meaning: each cause is compared with the first cause of each group and
-    /// joins the first that matches, or opens a new group.
+    /// Asks the model both ways whether what was logged is deliberate behavior, and sets <see cref="ProblemKind.Expected"/>
+    /// only when both answers are clear. Otherwise, or when a question fails, the kind stays as the model wrote it.
     /// </summary>
-    private async Task<List<List<string>>> GroupByMeaningAsync(IReadOnlyList<string> causes, CancellationToken cancellationToken)
+    public async Task<Explanation> CheckKindAsync(ErrorGroup group, Explanation explanation, CancellationToken cancellationToken = default)
     {
-        var groups = new List<List<string>>();
-        foreach (var cause in causes)
+        if (explanation.Kind == ProblemKind.Expected)
         {
-            List<string>? match = null;
-            foreach (var group in groups)
-            {
-                if (await ConfirmAsync(
-                    $"Cause A: {group[0]}\nCause B: {cause}\nDo A and B describe the same cause? Answer with exactly Yes or No.",
-                    $"Cause A: {group[0]}\nCause B: {cause}\nDo A and B describe different causes? Answer with exactly Yes or No.",
-                    cancellationToken))
-                {
-                    match = group;
-                    break;
-                }
-            }
-
-            if (match is null)
-            {
-                groups.Add([cause]);
-            }
-            else
-            {
-                match.Add(cause);
-            }
+            return explanation;
         }
 
-        return groups;
+        // the log's own words, not the model's explanation: otherwise it would only confirm itself
+        var logged = $"A .NET application logged this:\n{ProblemPrompt.Logged(group)}\n\n";
+        try
+        {
+            return await ConfirmAsync(logged + DeliberateQuestion, logged + BrokenQuestion, cancellationToken)
+                ? explanation with { Kind = ProblemKind.Expected }
+                : explanation;
+        }
+        catch (Exception e) when (e is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        {
+            return explanation;
+        }
     }
 
     /// <summary>True only for a clear yes to <paramref name="question"/> and a clear no to its opposite.</summary>
@@ -171,9 +158,6 @@ public sealed partial class EvidenceChecker(IChatClient chatClient)
         return yes + no > 0 ? yes / (yes + no) : null;
     }
 
-    private static EvidenceLevel Lower(EvidenceLevel level) =>
-        level == EvidenceLevel.High ? EvidenceLevel.Medium : EvidenceLevel.Low;
-
     /// <summary>Deterministic, two tokens ("Yes."), with logprobs where the backend is OpenAI-style.</summary>
     private static ChatOptions YesNoOptions() => new()
     {
@@ -186,12 +170,14 @@ public sealed partial class EvidenceChecker(IChatClient chatClient)
         },
     };
 
-    private static ChatOptions SampleOptions() => new()
-    {
-        Temperature = SampleTemperature,
-        MaxOutputTokens = SampleTokenBudget,
-        ResponseFormat = ChatResponseFormat.Json,
-    };
+    // Asked about a hedged cause, the model answers Yes far too often: it was behind most of the wrong Highs.
+    // "could not" is no hedge: "the app could not reach Redis" is a plain statement.
+    [GeneratedRegex(@"\b(likely|possibly|probably|perhaps|may|might|could(?! not\b)|suggests?|appears?|seems?)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex Hedge();
+
+    // a full stop inside a name, number or path has no space after it
+    [GeneratedRegex(@"(?<=[.!?])\s+(?=\p{Lu})")]
+    private static partial Regex SentenceEnd();
 
     [GeneratedRegex(@"[A-Za-z]+")]
     private static partial Regex FirstWord();

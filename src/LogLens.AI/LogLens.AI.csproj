@@ -14,7 +14,6 @@
   <ItemGroup>
     <!-- The model's instructions, built into the DLL: edited as text, read with GetManifestResourceStream. -->
     <EmbeddedResource Include="Explaining\Prompts\explain.md" LogicalName="LogLens.AI.Explaining.Prompts.explain.md" />
-    <EmbeddedResource Include="Explaining\Prompts\cause.md" LogicalName="LogLens.AI.Explaining.Prompts.cause.md" />
   </ItemGroup>
 
   <ItemGroup>

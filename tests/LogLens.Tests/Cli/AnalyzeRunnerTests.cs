@@ -11,7 +11,7 @@ public class AnalyzeRunnerTests
     [Fact]
     public async Task Explains_the_top_groups_and_reports_problems_found()
     {
-        var client = new FakeChatClient(CliFakes.Answer(CliFakes.Good), CliFakes.Answer(CliFakes.Good));
+        var client = new FakeChatClient(CliFakes.Answer(CliFakes.Good), CliFakes.Answer("No."), CliFakes.Answer(CliFakes.Good), CliFakes.Answer("No.")); // each answer, then its kind question
         var host = new FakeModelHost(client);
         var (console, output) = CliFakes.Console();
 
@@ -110,14 +110,14 @@ public class AnalyzeRunnerTests
     [Fact]
     public async Task A_model_that_stops_answering_ends_the_explaining()
     {
-        var client = new FakeChatClient(CliFakes.Answer(CliFakes.Good), new HttpRequestException("Connection refused"));
+        var client = new FakeChatClient(CliFakes.Answer(CliFakes.Good), CliFakes.Answer("No."), new HttpRequestException("Connection refused"));
         var host = new FakeModelHost(client);
         var (console, _) = CliFakes.Console();
 
         var report = await new AnalyzeRunner(host, new ConsoleView(console), TextReader.Null)
             .RunAsync(CliFakes.Request(Log) with { Top = 3 }, CancellationToken.None);
 
-        Assert.Equal(2, client.Calls); // group 3 was not tried
+        Assert.Equal(3, client.Calls); // group 1 and its kind question, group 2; group 3 was not tried
         Assert.Equal(1, report.ExplainedCount);
         Assert.Contains("group 2", report.ModelError);
         Assert.Equal(ExitCodes.Failure, report.ExitCode);
@@ -130,6 +130,7 @@ public class AnalyzeRunnerTests
         using var stop = new CancellationTokenSource();
         var client = new FakeChatClient(
             CliFakes.Answer(CliFakes.Good),
+            CliFakes.Answer("No."),
             (Func<CancellationToken, Task<Microsoft.Extensions.AI.ChatResponse>>)(token =>
             {
                 stop.Cancel();
@@ -146,8 +147,6 @@ public class AnalyzeRunnerTests
         Assert.Equal(ExitCodes.Failure, report.ExitCode);
         Assert.True(host.Disposed);
         Assert.Contains("Stopped by Ctrl+C: 1 of 3 explained", output.ToString());
-        Assert.True(report.StoppedMidAnswer);
-        Assert.Contains(ConsoleView.StoppedMidAnswerNote, output.ToString().ReplaceLineEndings(" "));
     }
 
     [Fact]
@@ -160,7 +159,6 @@ public class AnalyzeRunnerTests
             .RunAsync(CliFakes.Request(Log) with { Top = 2 }, stop.Token);
 
         Assert.True(report.Cancelled);
-        Assert.False(report.StoppedMidAnswer);
         Assert.Equal(ExitCodes.Failure, report.ExitCode);
         Assert.Contains("Stopped by Ctrl+C: 0 of 2 explained", output.ToString());
         Assert.DoesNotContain("frees the model's memory", output.ToString());
@@ -196,7 +194,7 @@ public class AnalyzeRunnerTests
     public async Task A_group_can_be_chosen_by_the_start_of_its_id()
     {
         var (console, _) = CliFakes.Console();
-        var runner = new AnalyzeRunner(new FakeModelHost(new FakeChatClient(CliFakes.Answer(CliFakes.Good))), new ConsoleView(console), TextReader.Null);
+        var runner = new AnalyzeRunner(new FakeModelHost(new FakeChatClient(CliFakes.Answer(CliFakes.Good), CliFakes.Answer("No."))), new ConsoleView(console), TextReader.Null);
         var all = await new AnalyzeRunner(new FakeModelHost(null), new ConsoleView(console), TextReader.Null)
             .RunAsync(CliFakes.Request(Log) with { UseModel = false }, CancellationToken.None);
         var id = all.Groups[3].Group.Fingerprint.Id[..6];
@@ -223,7 +221,7 @@ public class AnalyzeRunnerTests
     {
         var (stderr, _) = CliFakes.Console();
         var stdout = new StringWriter();
-        var client = new FakeChatClient(CliFakes.Answer(CliFakes.Good), CliFakes.Answer("no"), CliFakes.Answer("no"));
+        var client = new FakeChatClient(CliFakes.Answer(CliFakes.Good), CliFakes.Answer("No."), CliFakes.Answer("no"), CliFakes.Answer("no"));
 
         await new AnalyzeRunner(new FakeModelHost(client), new JsonView(stderr, stdout), TextReader.Null)
             .RunAsync(CliFakes.Request(Log) with { Top = 2 }, CancellationToken.None);

@@ -42,11 +42,13 @@ public sealed class ProblemExplainer(IChatClient chatClient)
         for (var attempt = 1; attempt <= MaxAttempts; attempt++)
         {
             var request = attempt == 1 ? ProblemPrompt.For(group) : WithRetryNote(group, RetryNote(response!, error!));
-            response = await chatClient.GetResponseAsync(request, NewOptions(), cancellationToken);
+            // streamed, so Foundry notices a stopped request at once instead of first writing the whole answer
+            response = await chatClient.GetStreamingResponseAsync(request, NewOptions(), cancellationToken).ToChatResponseAsync(cancellationToken);
 
             if (ExplanationReader.TryRead(response.Text, out var explanation, out error))
             {
                 var checkedExplanation = await _checker.CheckAsync(request[^1].Text, explanation, cancellationToken);
+                checkedExplanation = await _checker.CheckKindAsync(group, checkedExplanation, cancellationToken);
                 return new ExplanationResult(group, checkedExplanation, Error: null, response.ModelId, clock.Elapsed, attempt)
                 {
                     InputTokens = response.Usage?.InputTokenCount,
@@ -61,10 +63,6 @@ public sealed class ProblemExplainer(IChatClient chatClient)
             OutputTokens = response?.Usage?.OutputTokenCount,
         };
     }
-
-    /// <summary>Asks the model for more causes and compares them with the explanation's: see <see cref="EvidenceChecker"/>.</summary>
-    public Task<Evidence> DoubleCheckAsync(ErrorGroup group, Explanation explanation, CancellationToken cancellationToken = default) =>
-        _checker.DoubleCheckAsync(group, explanation, cancellationToken);
 
     /// <summary>
     /// Low temperature: the same group should get nearly the same explanation each time. JSON mode: Foundry's

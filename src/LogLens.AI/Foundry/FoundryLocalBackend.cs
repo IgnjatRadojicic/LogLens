@@ -1,5 +1,6 @@
 using System.ClientModel;
 using System.ClientModel.Primitives;
+using System.Diagnostics;
 using LogLens.AI.Backends;
 using Microsoft.AI.Foundry.Local;
 using Microsoft.Extensions.AI;
@@ -29,8 +30,9 @@ namespace LogLens.AI.Foundry;
 /// </para>
 /// <para>
 /// Why the separate host: a native crash (e.g. the GPU running out of memory) then ends the host, not LogLens. LogLens
-/// gets an ordinary exception, remembers the variant as crashed and says so. The SDK does not start a new host, so
-/// other variants are tried on the next start, not in the same one.
+/// gets an ordinary exception, remembers the variant as crashed and says so; other variants are tried on the next
+/// start, which gets a new host. Ending the host is also the only way to free the model's memory: after the SDK's own
+/// unload, the WebGPU provider keeps it, and the next load comes on top (measured: 4.2, then 8, then 9.2 GB).
 /// </para>
 /// <para>
 /// Everything here has real effects (downloads, GPU memory), so it holds as little logic as possible: the decisions
@@ -55,16 +57,22 @@ public sealed class FoundryLocalBackend : IBackendSession
     /// </summary>
     private static readonly TimeSpan HostAnswerTimeout = TimeSpan.FromSeconds(30);
 
-    /// <summary>How long unloading a model or stopping the web service may take before LogLens goes on without it.</summary>
+    /// <summary>How long unloading a variant or closing the connection to the host may take before LogLens goes on.</summary>
     private static readonly TimeSpan CleanupTimeout = TimeSpan.FromSeconds(60);
 
-    private readonly FoundryLocalManager _manager;
-    private readonly IModel _model;
+    /// <summary>How long the host may take to end: measured 5 to 6 seconds, longer when it still writes an answer.</summary>
+    private static readonly TimeSpan HostExitTimeout = TimeSpan.FromSeconds(60);
 
-    private FoundryLocalBackend(FoundryLocalManager manager, IModel model, VariantCandidate variant, IChatClient chatClient)
+    private const string HostProcessName = "foundry-local-host";
+
+    private readonly FoundryLocalManager _manager;
+    private readonly IReadOnlyCollection<int> _hosts;
+
+    private FoundryLocalBackend(
+        FoundryLocalManager manager, IReadOnlyCollection<int> hosts, VariantCandidate variant, IChatClient chatClient)
     {
         _manager = manager;
-        _model = model;
+        _hosts = hosts;
         Variant = variant;
         ChatClient = chatClient;
     }
@@ -84,9 +92,9 @@ public sealed class FoundryLocalBackend : IBackendSession
     /// the remembered variant from the cache.
     /// </summary>
     /// <remarks>
-    /// Foundry Local starts once per process: a second call keeps the first call's host settings (AppName, AppDataDir,
-    /// ModelCacheDir) and only chooses and loads a variant. A host that stopped earlier in the process (the SDK does
-    /// not start a new one) is reported as such, and no variant is blamed for it.
+    /// One session at a time: a second call while another session is open keeps that one's host and its settings
+    /// (AppName, AppDataDir, ModelCacheDir). After a session ended, or a start failed or was cancelled, the next call
+    /// starts a new host.
     /// </remarks>
     /// <exception cref="FoundryLocalUnavailableException">
     /// No variant could be loaded, or Foundry's host crashed; the message says why for each variant tried.
@@ -94,8 +102,29 @@ public sealed class FoundryLocalBackend : IBackendSession
     public static async Task<FoundryLocalBackend> StartAsync(
         FoundryLocalSettings settings, IProgress<BackendProgress>? progress = null, CancellationToken cancellationToken = default)
     {
-        Report(progress, "Starting Foundry Local");
         var startedBefore = FoundryLocalManager.IsInitialized;
+        var otherHosts = HostIds();
+        try
+        {
+            return await StartAsync(settings, startedBefore, otherHosts, progress, cancellationToken);
+        }
+        catch when (!startedBefore && FoundryLocalManager.IsInitialized)
+        {
+            // Failed or cancelled: the caller gets no session to dispose, so free what this start already loaded.
+            Report(progress, "Stopping Foundry Local");
+            await ReleaseAsync(FoundryLocalManager.Instance, [.. HostIds().Except(otherHosts)], HostExitTimeout);
+            throw;
+        }
+    }
+
+    private static async Task<FoundryLocalBackend> StartAsync(
+        FoundryLocalSettings settings,
+        bool startedBefore,
+        IReadOnlyCollection<int> otherHosts,
+        IProgress<BackendProgress>? progress,
+        CancellationToken cancellationToken)
+    {
+        Report(progress, "Starting Foundry Local");
         if (!startedBefore)
         {
             var configuration = new Configuration
@@ -145,12 +174,12 @@ public sealed class FoundryLocalBackend : IBackendSession
             NpuDetector.IsPresent(),
             settings.AllowCpu);
 
-        // On a later start in the same process, the host may have stopped since the first one (while explaining, or a
-        // crash on an earlier start): then every call fails, and that must not be blamed on the first variant.
+        // While another session is open, its host may have stopped: then every call fails, and that must not be blamed
+        // on the first variant.
         if (startedBefore && plan.ToTry.Count > 0 && await HostStoppedAsync(sdkVariants[plan.ToTry[0].Id]))
         {
             throw new FoundryLocalUnavailableException(
-                "Foundry Local's host is no longer running: it stopped earlier in this run, and the SDK does not start a new one. Start LogLens again.");
+                "Foundry Local's host is no longer running: it stopped earlier in this run. Stop the model, then start it again.");
         }
 
         string? address = null; // the web service starts once, after the first variant loads
@@ -200,28 +229,74 @@ public sealed class FoundryLocalBackend : IBackendSession
 
             ReportUnsaved(memory.SaveWorking(candidate.Id), memory, progress);
             Report(progress, $"Ready: {candidate.Id} on {Describe(candidate)}");
-            return new FoundryLocalBackend(manager, variant, candidate, chatClient);
+            return new FoundryLocalBackend(manager, [.. HostIds().Except(otherHosts)], candidate, chatClient);
         }
 
         throw new FoundryLocalUnavailableException(NothingLoaded(settings.ModelAlias, failures, plan.Skipped));
     }
 
     /// <summary>
-    /// Stops the web service and unloads the model from GPU or CPU memory. Foundry's host ends by itself a few
-    /// seconds after LogLens does. Does not throw: when the host has already crashed, there is nothing left to stop.
+    /// Leaves Foundry's host, which then ends by itself within seconds and frees the model's memory. Does not wait for
+    /// that, and does not throw: when the host has already crashed, there is nothing left to stop.
     /// </summary>
     public async ValueTask DisposeAsync()
     {
         ChatClient.Dispose();
+        await ReleaseAsync(_manager, _hosts, TimeSpan.Zero);
+    }
+
+    /// <inheritdoc/>
+    public Task<bool> UnloadAsync()
+    {
+        ChatClient.Dispose();
+        return ReleaseAsync(_manager, _hosts, HostExitTimeout);
+    }
+
+    /// <summary>
+    /// Closes the connection to Foundry's host and waits up to <paramref name="patience"/> for the host to end, because
+    /// only then the model's memory is free. A host that another program also uses goes on: that gives false.
+    /// </summary>
+    private static async Task<bool> ReleaseAsync(FoundryLocalManager manager, IReadOnlyCollection<int> hosts, TimeSpan patience)
+    {
         try
         {
-            await _manager.StopWebServiceAsync().WaitAsync(CleanupTimeout);
+            await Task.Run(manager.Dispose).WaitAsync(CleanupTimeout);
         }
         catch (Exception e) when (e is FoundryLocalException or TimeoutException)
         {
         }
 
-        await UnloadQuietlyAsync(_model);
+        return await EndedAsync(() => HostIds().Intersect(hosts).Any(), patience, TimeSpan.FromMilliseconds(100));
+    }
+
+    /// <summary>Waits until something no longer runs; false when it still does after <paramref name="patience"/>.</summary>
+    internal static async Task<bool> EndedAsync(Func<bool> isRunning, TimeSpan patience, TimeSpan pause)
+    {
+        var clock = Stopwatch.StartNew();
+        while (isRunning())
+        {
+            if (clock.Elapsed >= patience)
+            {
+                return false;
+            }
+
+            await Task.Delay(pause);
+        }
+
+        return true;
+    }
+
+    /// <summary>The Foundry hosts running now; those not there before a start belong to it.</summary>
+    private static int[] HostIds()
+    {
+        var processes = Process.GetProcessesByName(HostProcessName);
+        var ids = processes.Select(process => process.Id).ToArray();
+        foreach (var process in processes)
+        {
+            process.Dispose();
+        }
+
+        return ids;
     }
 
     /// <summary>Starts the host's web service and returns its address, e.g. <c>http://127.0.0.1:51735</c>.</summary>

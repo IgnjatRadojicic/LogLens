@@ -87,28 +87,6 @@ public static class ExplanationReader
         _ => 0,
     };
 
-    /// <summary>Reads the likely cause from a cause-only answer (<c>Prompts/cause.md</c>).</summary>
-    public static bool TryReadCause(string answer, [NotNullWhen(true)] out string? cause)
-    {
-        cause = null;
-        if (FindObject(answer) is not { } json)
-        {
-            return false;
-        }
-
-        try
-        {
-            using var document = JsonDocument.Parse(json, Options);
-            var fields = Fields(document.RootElement);
-            cause = fields.TryGetValue(Normalize("likelyCause"), out var value) ? ToText(value) : null;
-            return !string.IsNullOrWhiteSpace(cause);
-        }
-        catch (JsonException)
-        {
-            return false;
-        }
-    }
-
     /// <summary>
     /// The first complete JSON object, from the first <c>{</c> to its own closing brace: drops code fences and any
     /// sentence around the object, even one with braces of its own ("replace {email} with the address"). When the

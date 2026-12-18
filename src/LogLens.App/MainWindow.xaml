@@ -152,20 +152,11 @@
                             <TextBlock Text="{x:Bind Group.Explanation.WhatHappened, Mode=OneWay}" Style="{StaticResource BodyTextStyle}" />
                             <TextBlock Text="{x:Bind Group.CauseHeading, Mode=OneWay}" Style="{StaticResource SectionHeadingStyle}" />
                             <TextBlock Text="{x:Bind Group.Explanation.LikelyCause, Mode=OneWay}" Style="{StaticResource BodyTextStyle}" />
-                            <Grid Margin="0,18,0,4">
-                                <TextBlock Text="Evidence" Style="{StaticResource SectionHeadingStyle}" Margin="0" VerticalAlignment="Center" />
-                                <Button Style="{StaticResource FlatButtonStyle}" HorizontalAlignment="Right" Click="DoubleCheck_Click" Tag="{x:Bind Group}"
-                                        IsEnabled="{x:Bind Group.CanDoubleCheck, Mode=OneWay}"
-                                        ToolTipService.ToolTip="Ask the model 3 more times; the level drops when its causes disagree">
-                                    <TextBlock Text="Double-check" />
-                                </Button>
-                            </Grid>
+                            <TextBlock Text="Evidence" Style="{StaticResource SectionHeadingStyle}" />
                             <TextBlock Text="{x:Bind Group.EvidenceText, Mode=OneWay}" Style="{StaticResource BodyTextStyle}" />
                             <TextBlock Text="{x:Bind Group.EvidenceQuote, Mode=OneWay}" Style="{StaticResource DimTextStyle}" Margin="0,4,0,0"
                                        FontFamily="{StaticResource CodeFont}" FontSize="12" TextWrapping="Wrap" IsTextSelectionEnabled="True"
                                        Visibility="{x:Bind local:Bind.Visible(Group.HasEvidenceQuote), Mode=OneWay}" />
-                            <TextBlock Text="{x:Bind Group.AlternativeText, Mode=OneWay}" Style="{StaticResource BodyTextStyle}" Margin="0,4,0,0"
-                                       Visibility="{x:Bind local:Bind.Visible(Group.HasAlternative), Mode=OneWay}" />
                             <Grid Margin="0,18,0,4">
                                 <TextBlock Text="Suggested fix" Style="{StaticResource SectionHeadingStyle}" Margin="0" VerticalAlignment="Center" />
                                 <Button Style="{StaticResource FlatButtonStyle}" HorizontalAlignment="Right" Click="CopyFix_Click" Tag="{x:Bind Group}"

@@ -18,8 +18,7 @@ internal sealed record AnalyzeRequest(
     string? ConfigPath,
     bool UseModel,
     int Top,
-    string? GroupSelector,
-    bool DoubleCheck = false);
+    string? GroupSelector);
 
 /// <summary>What the runner shows while it works: the console view or the JSON view.</summary>
 internal interface IReportView
@@ -78,7 +77,7 @@ internal sealed class AnalyzeRunner(IModelHost modelHost, IReportView view, Text
 
         if (report.Selected.Count > 0)
         {
-            await ExplainAsync(report, request.DoubleCheck, cancellationToken);
+            await ExplainAsync(report, cancellationToken);
         }
 
         report.Elapsed = clock.Elapsed;
@@ -117,7 +116,7 @@ internal sealed class AnalyzeRunner(IModelHost modelHost, IReportView view, Text
             : [match];
     }
 
-    private async Task ExplainAsync(Report report, bool doubleCheck, CancellationToken cancellationToken)
+    private async Task ExplainAsync(Report report, CancellationToken cancellationToken)
     {
         IModelSession session;
         try
@@ -154,17 +153,10 @@ internal sealed class AnalyzeRunner(IModelHost modelHost, IReportView view, Text
                 {
                     var text = $"Explaining group {group.Number} ({i + 1} of {report.Selected.Count})";
                     result = await view.WithStatusAsync(text, _ => explainer.ExplainAsync(group.Group, cancellationToken));
-                    if (doubleCheck && result.Explanation is { } explanation)
-                    {
-                        var evidence = await view.WithStatusAsync(
-                            $"Double-checking group {group.Number}", _ => explainer.DoubleCheckAsync(group.Group, explanation, cancellationToken));
-                        result = result with { Explanation = explanation with { Evidence = evidence } };
-                    }
                 }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                 {
                     report.Cancelled = true;
-                    report.StoppedMidAnswer = true;
                     return;
                 }
                 catch (Exception e)

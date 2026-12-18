@@ -37,11 +37,7 @@ public static partial class ProblemPrompt
 
     private const string ResourceName = "LogLens.AI.Explaining.Prompts.explain.md";
 
-    private const string CauseResourceName = "LogLens.AI.Explaining.Prompts.cause.md";
-
     private static readonly Lazy<string> LazyInstructions = new(() => LoadInstructions(ResourceName));
-
-    private static readonly Lazy<string> LazyCauseInstructions = new(() => LoadInstructions(CauseResourceName));
 
     /// <summary>From generous to minimal: the text is built with each in turn until it fits.</summary>
     private static readonly Limits[] Steps =
@@ -54,11 +50,11 @@ public static partial class ProblemPrompt
         new(ContextLines: 0, Messages: 1, Frames: 1, MessageChars: 120, ChainLevels: 2),
     ];
 
+    /// <summary>For <see cref="Logged"/>: enough to judge the event by, and a short question.</summary>
+    private static readonly Limits LoggedLimits = new(ContextLines: 0, Messages: 1, Frames: 0, MessageChars: 200, ChainLevels: 3);
+
     /// <summary>The system message: <c>Prompts/explain.md</c>, built into this DLL.</summary>
     public static string Instructions => LazyInstructions.Value;
-
-    /// <summary>The system message for the double-check's samples: <c>Prompts/cause.md</c>, asking only for the cause.</summary>
-    public static string CauseInstructions => LazyCauseInstructions.Value;
 
     /// <summary>The messages for one group: the instructions, then the group's description in the space left.</summary>
     /// <param name="group">The problem group to describe.</param>
@@ -69,7 +65,9 @@ public static partial class ProblemPrompt
     public static IReadOnlyList<ChatMessage> For(ErrorGroup group, int reservedTokens = 0) =>
     [
         new(ChatRole.System, Instructions),
-        new(ChatRole.User, Label(Describe(group, PromptTokenBudget - EstimateTokens(Instructions) - LabelTokens - reservedTokens))),
+        new(ChatRole.User, Label(
+            Describe(group, PromptTokenBudget - EstimateTokens(Instructions) - LabelTokens - reservedTokens),
+            labelDetails: group.Example.Exception is not null)),
     ];
 
     /// <summary>Room for the [n] labels: about 2 estimated tokens on each of up to 40 lines.</summary>
@@ -79,29 +77,54 @@ public static partial class ProblemPrompt
     /// Puts "[1] ", "[2] " … before each content line, so the model can point at a line by its number. Section headers
     /// ("Exception chain:") get none: they never state a cause, and the model picked them in place of the line below.
     /// </summary>
-    public static string Label(string text)
+    /// <param name="text">The group's description.</param>
+    /// <param name="labelDetails">
+    /// Whether details about the group ("Occurrences: 4") get a number. With an exception, picking one means the model
+    /// found no line for its cause. Without one, the model picks them out of habit, even when the message states the cause.
+    /// </param>
+    public static string Label(string text, bool labelDetails = true)
     {
         var number = 0;
-        return string.Join('\n', text.Split('\n').Select(line => line.Trim().Length == 0 || IsHeader(line) ? line : $"[{++number}] {line}"));
+        return string.Join('\n', text.Split('\n').Select(line => line.Trim().Length == 0 || IsHeader(line) || (!labelDetails && !IsContent(line)) ? line : $"[{++number}] {line}"));
     }
 
     /// <summary>A section header of <see cref="Describe"/>: not indented, not a list item, ending in a colon.</summary>
     private static bool IsHeader(string line) =>
         !char.IsWhiteSpace(line[0]) && !line.StartsWith("- ", StringComparison.Ordinal) && line.TrimEnd().EndsWith(':');
 
-    /// <summary>The text of line [<paramref name="number"/>] in a labelled text, without its label; null when there is none.</summary>
+    /// <summary>
+    /// Whether a line is something that was logged or read from it: list items and indented lines. Details about the
+    /// group ("Level: Error", "Occurrences: 4") start at the edge, and none of them can back a cause.
+    /// </summary>
+    internal static bool IsContent(string line) =>
+        line.Length > 0 && (char.IsWhiteSpace(line[0]) || line.StartsWith("- ", StringComparison.Ordinal));
+
+    /// <summary>Whether a line is a stack frame: it says where the code failed, never why.</summary>
+    internal static bool IsFrame(string line) => line.StartsWith("  at ", StringComparison.Ordinal);
+
+    /// <summary>Line [<paramref name="number"/>] of a labelled text, without its label but with its indent; null when there is none.</summary>
     public static string? LabelledLine(string text, int number)
     {
         var label = $"[{number}] ";
-        return text.Split('\n').FirstOrDefault(line => line.StartsWith(label, StringComparison.Ordinal))?[label.Length..].Trim();
+        return text.Split('\n').FirstOrDefault(line => line.StartsWith(label, StringComparison.Ordinal))?[label.Length..].TrimEnd();
     }
 
-    /// <summary>The messages for one double-check sample: the cause-only instructions, then the group's description.</summary>
-    public static IReadOnlyList<ChatMessage> CauseOnly(ErrorGroup group) =>
-    [
-        new(ChatRole.System, CauseInstructions),
-        new(ChatRole.User, Describe(group, PromptTokenBudget - EstimateTokens(CauseInstructions))),
-    ];
+    /// <summary>Only what the group's first event logged, its message and exception chain: the text the kind check asks about.</summary>
+    internal static string Logged(ErrorGroup group)
+    {
+        var text = new StringBuilder();
+        if (!string.IsNullOrWhiteSpace(group.Example.Message))
+        {
+            text.AppendLine($"Message: {Cut(group.Example.Message, LoggedLimits.MessageChars)}");
+        }
+
+        if (group.Example.Exception is { } exception)
+        {
+            AppendChain(text, exception, LoggedLimits);
+        }
+
+        return text.ToString().ReplaceLineEndings("\n").TrimEnd();
+    }
 
     /// <summary>
     /// The group as text, within <paramref name="tokenBudget"/> estimated tokens. When even the smallest limits do
@@ -151,7 +174,8 @@ public static partial class ProblemPrompt
 
         if (example.MessageTemplate is { } template)
         {
-            text.AppendLine($"Message pattern: {Cut(template, limits.MessageChars)}");
+            text.AppendLine("Message pattern:");
+            text.AppendLine($"- {Cut(template, limits.MessageChars)}");
         }
 
         // A message without values reads exactly like its pattern: no need to send it twice.
@@ -191,8 +215,7 @@ public static partial class ProblemPrompt
     /// <summary>
     /// What was logged just before the group's first event. Requests run side by side, so the last lines are often
     /// another request's, and the model blends them into its story. So only lines that share a value with the event
-    /// (an order id, a GUID, an email...) are shown, and none when no line does. An event without values cannot be
-    /// matched: then the last lines are shown, labelled as possibly unrelated.
+    /// (an order id, a GUID, an email...) are shown, and the section is left out when no line does.
     /// </summary>
     private static void AppendContext(StringBuilder text, LogEvent example, Limits limits)
     {
@@ -202,23 +225,11 @@ public static partial class ProblemPrompt
         }
 
         var values = EventValues(example);
-        List<string> lines;
-        string title;
-        if (values.Count > 0)
-        {
-            lines = [.. example.ContextBefore.Where(line => MessageNormalizer.Values(line).Overlaps(values)).TakeLast(limits.ContextLines)];
-            var mentioned = lines.SelectMany(MessageNormalizer.Values).Where(values.Contains).Distinct(StringComparer.OrdinalIgnoreCase).Take(3);
-            title = $"Logged just before the first one, mentioning {string.Join(", ", mentioned.Select(ShortenIds))}:";
-        }
-        else
-        {
-            lines = [.. example.ContextBefore.TakeLast(limits.ContextLines)];
-            title = "Logged just before the first one (may be from other requests running at the same time):";
-        }
-
+        var lines = example.ContextBefore.Where(line => MessageNormalizer.Values(line).Overlaps(values)).TakeLast(limits.ContextLines).ToList();
         if (lines.Count > 0)
         {
-            text.AppendLine(title);
+            var mentioned = lines.SelectMany(MessageNormalizer.Values).Where(values.Contains).Distinct(StringComparer.OrdinalIgnoreCase).Take(3);
+            text.AppendLine($"Logged just before the first one, mentioning {string.Join(", ", mentioned.Select(ShortenIds))}:");
             lines.ForEach(line => text.AppendLine($"- {Cut(line, limits.MessageChars)}"));
         }
     }

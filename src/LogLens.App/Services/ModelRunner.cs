@@ -18,6 +18,7 @@ public sealed class ModelRunner : IAsyncDisposable
 
     private IBackendSession? _session;
     private ProblemExplainer? _explainer;
+    private Task<bool> _unloading = Task.FromResult(true);
 
     public static bool IsMock => Environment.GetEnvironmentVariable(MockEnvironmentVariable) == "1";
 
@@ -47,6 +48,7 @@ public sealed class ModelRunner : IAsyncDisposable
     public async Task<BackendSelection> StartAsync(
         IReadOnlyList<IExplanationBackend> backends, IProgress<BackendProgress> progress, CancellationToken cancellationToken)
     {
+        await _unloading.WaitAsync(cancellationToken); // the old model's memory first, or two models would be loaded
         var selection = await Task.Run(() => BackendSelector.StartFirstAsync(backends, progress, cancellationToken), cancellationToken);
         _session = selection.Session;
         _explainer = new ProblemExplainer(selection.Session.ChatClient);
@@ -59,24 +61,34 @@ public sealed class ModelRunner : IAsyncDisposable
         return Task.Run(() => explainer.ExplainAsync(group, cancellationToken), cancellationToken);
     }
 
-    /// <summary>The double-check of an explained group, off the UI thread.</summary>
-    public Task<Evidence> DoubleCheckAsync(ErrorGroup group, Explanation explanation, CancellationToken cancellationToken)
+    /// <summary>
+    /// Frees the model while the app stays open, which takes a few seconds: the model's host has to end. False when the
+    /// memory could not be freed.
+    /// </summary>
+    public Task<bool> UnloadAsync()
     {
-        var explainer = _explainer ?? throw new InvalidOperationException("The model is not loaded.");
-        return Task.Run(() => explainer.DoubleCheckAsync(group, explanation, cancellationToken), cancellationToken);
+        if (TakeSession() is { } session)
+        {
+            _unloading = Task.Run(session.UnloadAsync);
+        }
+
+        return _unloading;
     }
 
-    /// <summary>Frees the model. Foundry Local's cleanup talks to its host and can take a few seconds.</summary>
-    public async ValueTask UnloadAsync()
+    /// <summary>For closing the app: does not wait for a stopped answer, since the model's host ends after LogLens.</summary>
+    public async ValueTask DisposeAsync()
     {
-        var session = _session;
-        _session = null;
-        _explainer = null;
-        if (session is not null)
+        if (TakeSession() is { } session)
         {
             await Task.Run(async () => await session.DisposeAsync());
         }
     }
 
-    public ValueTask DisposeAsync() => UnloadAsync();
+    private IBackendSession? TakeSession()
+    {
+        var session = _session;
+        _session = null;
+        _explainer = null;
+        return session;
+    }
 }

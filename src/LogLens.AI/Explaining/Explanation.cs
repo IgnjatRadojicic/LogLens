@@ -6,7 +6,7 @@ namespace LogLens.AI.Explaining;
 /// kept next to it by <c>ProblemExplainer</c>.
 /// </summary>
 /// <param name="Title">A short name for the problem, e.g. "Duplicate email on registration".</param>
-/// <param name="Kind">Whether it broke something, was handled, or is deliberate behavior.</param>
+/// <param name="Kind">Whether it broke something, was handled, or is deliberate behavior; <c>EvidenceChecker</c> can correct it to expected.</param>
 /// <param name="Category">Where the problem lives, e.g. <c>database</c>: one of <see cref="Categories"/>, or <c>other</c>.</param>
 /// <param name="Severity">How much it matters, by the model's judgment.</param>
 /// <param name="WhatHappened">What the log shows, in plain words.</param>
@@ -61,10 +61,10 @@ public enum ProblemSeverity
 /// <summary>How well the log backs a likely cause. Set by LogLens' checks, never by the model's own rating.</summary>
 public enum EvidenceLevel
 {
-    /// <summary>Evidence against the cause: the double-check found the model contradicting itself.</summary>
+    /// <summary>Nothing in the log backs the cause: the model found no line for it. Unsupported, not proven wrong.</summary>
     Low,
 
-    /// <summary>Not shown that the log states the cause: the default whenever High is not proven.</summary>
+    /// <summary>The log shows the problem, but not that this is its cause.</summary>
     Medium,
 
     /// <summary>The log itself states the cause.</summary>
@@ -74,11 +74,4 @@ public enum EvidenceLevel
 /// <summary>The checked evidence level of an explanation and why it got it.</summary>
 /// <param name="Level">The level.</param>
 /// <param name="Reason">Why, in a few words, e.g. "the log states the cause".</param>
-public sealed record Evidence(EvidenceLevel Level, string Reason)
-{
-    /// <summary>True once the double-check ran.</summary>
-    public bool DoubleChecked { get; init; }
-
-    /// <summary>The cause most double-check samples agreed on, when it is not the shown one.</summary>
-    public string? AlternativeCause { get; init; }
-}
+public sealed record Evidence(EvidenceLevel Level, string Reason);

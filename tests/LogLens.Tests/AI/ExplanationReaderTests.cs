@@ -116,22 +116,6 @@ public class ExplanationReaderTests
         Assert.Equal("W", Read(Minimal).WhatHappened);
     }
 
-    [Theory]
-    [InlineData("""{"whatHappened": "W", "likelyCause": "Redis is down"}""", "Redis is down")]
-    [InlineData("""Here it is: ```json {"LikelyCause": "Redis is down"} ```""", "Redis is down")]
-    public void A_cause_only_answer_reads_its_cause(string answer, string expected)
-    {
-        Assert.True(ExplanationReader.TryReadCause(answer, out var cause));
-        Assert.Equal(expected, cause);
-    }
-
-    [Theory]
-    [InlineData("Sorry, I cannot help with that.")]
-    [InlineData("""{"whatHappened": "W"}""")]
-    [InlineData("""{"likelyCause": "cut off""")]
-    public void A_cause_only_answer_without_a_cause_is_not_read(string answer) =>
-        Assert.False(ExplanationReader.TryReadCause(answer, out _));
-
     [Fact]
     public void Missing_optional_fields_get_their_defaults()
     {

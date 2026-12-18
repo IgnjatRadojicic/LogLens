@@ -395,14 +395,6 @@ public sealed partial class MainWindow : Window, IShellServices
         }
     }
 
-    private async void DoubleCheck_Click(object sender, RoutedEventArgs e)
-    {
-        if (((FrameworkElement)sender).Tag is GroupItem group)
-        {
-            await ViewModel.DoubleCheckAsync(group);
-        }
-    }
-
     private void ShowLog_Click(object sender, RoutedEventArgs e)
     {
         if (ViewModel.LogDocument is { } log)
@@ -482,7 +474,7 @@ public sealed partial class MainWindow : Window, IShellServices
 
     private async void About_Click(object sender, RoutedEventArgs e)
     {
-        var version = typeof(App).Assembly.GetName().Version?.ToString(3) ?? "0.1.0";
+        var version = typeof(App).Assembly.GetName().Version?.ToString(3) ?? "0.2.0";
         var content = new StackPanel { Spacing = 6 };
         content.Children.Add(Dialogs.Text($"LogLens {version}"));
         content.Children.Add(Dialogs.Text("Groups the errors in a .NET log and explains each one with a model that runs on this PC. Nothing leaves the machine."));
@@ -510,7 +502,7 @@ public sealed partial class MainWindow : Window, IShellServices
         bar.ButtonPressedForegroundColor = Microsoft.UI.Colors.White;
     }
 
-    /// <summary>Closing frees the model first: Foundry Local keeps its memory until told to unload.</summary>
+    /// <summary>Closing leaves the model's host first, which then ends and frees its memory.</summary>
     private async void AppWindow_Closing(Microsoft.UI.Windowing.AppWindow sender, Microsoft.UI.Windowing.AppWindowClosingEventArgs args)
     {
         if (_closing)

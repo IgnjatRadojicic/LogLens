@@ -99,7 +99,7 @@ public class ProblemPromptTests
     {
         var lines = Lines(SampleText("System.InvalidOperationException"));
 
-        Assert.Contains("Message pattern: Settings could not be loaded, falling back to defaults", lines);
+        Assert.Contains("- Settings could not be loaded, falling back to defaults", lines);
         Assert.DoesNotContain("Message:", lines);
     }
 
@@ -139,16 +139,15 @@ public class ProblemPromptTests
     }
 
     [Fact]
-    public void Without_a_shared_value_nothing_came_before_and_without_values_the_lines_are_labelled()
+    public void Without_a_shared_value_the_section_about_what_came_before_is_left_out()
     {
         string[] context = ["Information Shop.Api.Orders: Order 1093 loaded"];
         var unrelated = Group(Exception("System.InvalidOperationException", "Order 1043 could not be saved", []), context);
         var withoutValues = Group(Exception("System.InvalidOperationException", "Saving failed", []), context);
 
         Assert.DoesNotContain("Logged just before", ProblemPrompt.Describe(unrelated, 500), StringComparison.Ordinal);
-        Assert.Contains(
-            "Logged just before the first one (may be from other requests running at the same time):",
-            Lines(ProblemPrompt.Describe(withoutValues, 500)));
+        Assert.DoesNotContain("Logged just before", ProblemPrompt.Describe(withoutValues, 500), StringComparison.Ordinal);
+        Assert.DoesNotContain("Order 1093", ProblemPrompt.Describe(withoutValues, 500), StringComparison.Ordinal);
     }
 
     /// <summary>The lines under "Logged just before", the last part of the text.</summary>
@@ -183,8 +182,8 @@ public class ProblemPromptTests
     {
         var frames = Enumerable.Range(1, 8)
             .Select(i => new FrameInfo($"Shop.Api.Step{i}.Run", "", $"/src/Step{i}.cs", 10 + i, IsInApp: true)).ToList();
-        var context = Enumerable.Range(1, 5).Select(i => $"Information Shop.Api: step {i} {new string('x', 250)}").ToList();
-        var group = Group(Exception("System.InvalidOperationException", new string('m', 900), frames), context, facts: ["The fact that matters."]);
+        var context = Enumerable.Range(1, 5).Select(i => $"Information Shop.Api: step {i} for order 1042 {new string('x', 250)}").ToList();
+        var group = Group(Exception("System.InvalidOperationException", "Order 1042 " + new string('m', 900), frames), context, facts: ["The fact that matters."]);
 
         var generous = ProblemPrompt.Describe(group, 5000);
         var tight = ProblemPrompt.Describe(group, 200);

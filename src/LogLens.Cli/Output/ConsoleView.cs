@@ -125,15 +125,10 @@ internal sealed class ConsoleView(IAnsiConsole console) : IReportView
 
         if (explanation.Evidence is { } evidence)
         {
-            Row(grid, "Evidence", $"{Lower(evidence.Level)}: {evidence.Reason}{(evidence.DoubleChecked ? " (double-checked)" : "")}");
+            Row(grid, "Evidence", $"{Lower(evidence.Level)}: {evidence.Reason}");
             if (explanation.EvidenceQuote.Length > 0)
             {
                 Row(grid, "Quote", explanation.EvidenceQuote);
-            }
-
-            if (evidence.AlternativeCause is { } alternative)
-            {
-                Row(grid, "Samples say", alternative);
             }
         }
 
@@ -203,17 +198,8 @@ internal sealed class ConsoleView(IAnsiConsole console) : IReportView
             line += $" [grey]{left} more not explained: --top 0 explains all, --group <n> one of them.[/]";
         }
 
-        if (report.StoppedMidAnswer)
-        {
-            line += $"{Environment.NewLine}[grey]{StoppedMidAnswerNote}[/]";
-        }
-
         return line;
     }
-
-    /// <summary>Shown under the summary when Ctrl+C came while the model was answering.</summary>
-    internal const string StoppedMidAnswerNote =
-        "Foundry Local finishes the answer it was writing, then frees the model's memory, within about a minute.";
 
     private static void Row(Grid grid, string label, string text) =>
         grid.AddRow(new Text(label, new Style(Color.Grey, decoration: Decoration.Bold)), new Text(text));
