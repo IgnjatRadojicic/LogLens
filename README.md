@@ -42,8 +42,11 @@ The package is **not signed** (no certificate), so Windows will not install it b
 PowerShell **as administrator** in the unzipped folder and run:
 
 ```powershell
-.\Install.ps1
+powershell -ExecutionPolicy Bypass -File .\Install.ps1
 ```
+
+The script is not signed either, so the default execution policy refuses a plain `.\Install.ps1`; `-ExecutionPolicy
+Bypass` applies to this one call only and leaves your machine's policy unchanged.
 
 It installs the Windows App Runtime and then LogLens with `Add-AppxPackage -AllowUnsigned`. LogLens then appears in
 the Start menu. To remove it, uninstall it from Settings > Apps like any other app.
