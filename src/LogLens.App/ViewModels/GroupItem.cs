@@ -44,7 +44,7 @@ public sealed partial class GroupItem : ObservableObject
             ? FirstLine(example.Message)
             : $"{ShortType(exception.Innermost.Type)}: {FirstLine(exception.Innermost.Message)}";
         TypeName = exception is null ? (example.Level?.ToString() ?? "Message") : ShortType(exception.Innermost.Type);
-        Frames = BuildFrames(exception?.Innermost);
+        Frames = BuildFrames(NearestWithFrames(exception));
         Chain = BuildChain(exception);
         LinesBefore = example.ContextBefore;
         Facts = [.. group.Facts, .. group.Hints.Select(hint => "Hint: " + hint), .. DataFacts(exception)];
@@ -241,6 +241,21 @@ public sealed partial class GroupItem : ObservableObject
     }
 
     private static string ShortType(string type) => type[(type.LastIndexOf('.') + 1)..];
+
+    /// <summary>The innermost exception that has frames: a wrapped inner exception is often logged without its own.</summary>
+    private static ExceptionInfo? NearestWithFrames(ExceptionInfo? exception)
+    {
+        ExceptionInfo? found = null;
+        for (var current = exception; current is not null; current = current.Inner)
+        {
+            if (current.Frames.Count > 0)
+            {
+                found = current;
+            }
+        }
+
+        return found;
+    }
 
     /// <summary>The throw site's frames, top first; runs of library frames fold into one "[External Code]" row, as in Visual Studio.</summary>
     private static IReadOnlyList<FrameRow> BuildFrames(ExceptionInfo? exception)
