@@ -3,8 +3,8 @@
 [← 4. What the model sees](04-what-the-model-sees.md) · [Contents](../../README.md#how-loglens-works) · [6. Checking the answer →](06-checking-the-answer.md)
 
 The previous chapters treated the model as a black box: a prompt goes in, an answer comes out. That is good enough
-to *call* a model, but it is not good enough to *trust* one. Almost every design decision in the last chapter of this
-series (how LogLens checks an answer) follows from a few plain facts about how a language model produces text. This
+to *call* a model, but it is not good enough to *trust* one. Almost every design decision in the next
+chapter (how LogLens checks an answer) follows from a few plain facts about how a language model produces text. This
 chapter covers those facts. None of it is specific to LogLens; it holds for Phi-4-mini, for Phi Silica, and for the
 large models in the cloud alike.
 
@@ -62,10 +62,17 @@ the top token wins almost every time; a high one flattens them, so less likely t
 Temperature 0 is treated as "always take the top token", which makes the answer deterministic: the same input gives
 the same output.
 
-LogLens asks for its explanations at temperature 0.1 and for its yes/no questions at 0. In practice it turned out not
-to matter: Foundry Local, the runtime LogLens uses, answered *word for word* the same way on repeated runs, even when
-we asked for temperature 0.7. It behaves as if it always picks the top token. Keep that in mind; it comes back in the
-next chapter, where we needed the randomness and did not get it.
+LogLens asks for its explanations at temperature 0.1 and for its yes/no questions at 0. On Foundry Local the temperature
+alone changes nothing, because of a second setting: `top_k`, the number of best tokens that may be picked from. The
+model's own configuration file sets it to 1, so the top token is always picked, and the same input always gives the same
+answer. That is what LogLens wants.
+
+An app that needs varied answers has to raise `top_k` as well. Foundry Local reads it only from the request's
+`metadata`, and only as text; `ChatOptions.TopK` never reaches the request:
+
+```json
+{"temperature": 0.7, "metadata": {"top_k": "50"}}
+```
 
 ## Your own words become your input
 
@@ -74,64 +81,33 @@ earlier output steers everything after it. The model tends to stay consistent wi
 for the simple reason that this text is now part of what it is continuing.
 
 This has a very practical consequence: **the order of the fields in a JSON answer is the order in which the model
-makes its decisions.** LogLens's first prompt asked for the fields in this order:
-
-```text
-{"title", "kind", "category", "severity", "whatHappened", "likelyCause", "suggestedFix", ...}
-```
-
-For a log that said `Transaction is already completed`, the very first thing Phi-4-mini wrote was:
-
-```text
-{"title": "Transaction conflict while updating task progress",
-```
-
-It wrote that title with nothing to go on but the log and a reflex: the word "transaction" pulls in the usual
-transaction problems, and a conflict is one of them. From that moment on, "conflict" was part of its input. Five
-fields later, when it reached `likelyCause`, the most consistent continuation was a conflict-shaped cause. The title
-had decided the cause before any reasoning took place.
-
-The fix costs nothing but a different order. The current prompt asks for a sober restatement first and the
-decisions last:
+makes its decisions.** If the title came first, the model would have to name the problem before it had written anything
+about it, and the cause it writes later would be pulled towards that title. So LogLens asks for a sober restatement
+first and the decisions last:
 
 ```text
 {"logShows": "only what the lines say: where it failed, the message, how often",
  "likelyCause", "suggestedFix", "evidenceLine", "title", "kind", "category", "severity"}
 ```
 
-Restating what is in front of it is something a small model does well; it is mostly copying. And once the model has
-written "the broadcaster failed while a task was being created", *those* words are its most recent input when it
-reaches the cause. On the same log, the answer stopped inventing a conflict and wrote that the update came after the
-transaction had already completed, which is what the message says. This is the idea behind what is usually called
-*chain of thought*: let a model write intermediate steps, because each step it writes is material for the next.
+Restating what is in front of it is something a small model does well; it is mostly copying. Once the model has written
+"the broadcaster failed while a task was being created", *those* words are its most recent input when it reaches the
+cause. This is the idea behind what is usually called *chain of thought*: let a model write intermediate steps, because
+each step it writes is material for the next.
 
 ## A prompt is not a rule
 
-Here is the fact that surprised me most when I started. A prompt has no special status inside the model. Your
-instructions are turned into tokens and processed by the same fixed weights as the log lines that follow them. There
-is no separate "rules" part that the model consults.
+A prompt has no special status inside the model. Your instructions are turned into tokens and processed by the same fixed
+weights as the log lines that follow them. There is no separate "rules" part that the model consults.
 
 Why, then, do models follow instructions at all? Because after their initial training they were trained further on
 many examples of instructions followed by answers that obey them. That makes an answer that matches an instruction
 *very likely*. It does not make it *certain*, and when something else in the input pulls harder, the instruction
 loses.
 
-We watched this happen twice:
-
-```text
-// The instruction said:
-"When the input is not enough, ... set confidence to \"low\"."
-
-// The worked example right below it ended with:
-"confidence": "high"}
-
-// Phi-4-mini, on a cause it had invented:
-"confidence": "high"}
-```
-
-And later, after the example answer was changed to point at line 7 of its input, three of five real answers pointed
-at line 7 too, whatever line 7 happened to be. An example is text right in front of the model; to a small model it
-is often the strongest pull in the whole prompt.
+The strongest pull is often the worked example. It is text right in front of the model, and a small model copies from it:
+the values, the style, even a line number. That is why LogLens's prompt has two examples with different answers, one
+whose cause is in the log and one whose cause is not.
 
 You may wonder whether a stronger instruction would help ("ALWAYS answer with exactly Yes"). It helps a little: it
 raises the score of `Yes`. But remember the softmax formula: it can push ` yes` down to half a percent, never to zero.

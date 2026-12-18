@@ -148,13 +148,6 @@ When you open several logs at once (say, a rotated `app.log` and `app-1.log`), e
 groups are then merged by fingerprint: counts are added, loggers and hints are combined, and you can see which file
 each one came from.
 
-## How well does it work?
-
-The real test was a log from Plantitask, an app of mine, run locally with Postgres and Redis while a script sent it
-requests and Redis was stopped halfway through. The first version of the grouping found **13** problems in it. Going
-through them by hand showed four mistakes: EF Core's double-written exception, the same failure logged by a library
-and then by the app, rate-limit messages that differed only in their values, and the Redis outage split by calling
-method. Each became one of the rules in this chapter, and the same log now gives **5** groups, each a real and
-distinct problem.
+The measured results of the grouping are in [chapter 7](07-results.md#grouping).
 
 [← 1. Reading the log](01-reading-logs.md) · [Contents](../../README.md#how-loglens-works) · [3. Running a model on your PC →](03-running-models-locally.md)

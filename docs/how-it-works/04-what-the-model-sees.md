@@ -41,7 +41,8 @@ Logged just before the first one, mentioning 2069d36e…:
 Everything in it comes from the grouping in chapter 2. A few details are worth a closer look.
 
 **The numbers in brackets** let the model point at a line instead of quoting it; chapter 6 explains why that matters.
-Section titles (`Exception chain:`) get no number, because they state nothing a cause could come from.
+Section titles (`Exception chain:`) get no number, because they state nothing a cause could come from. When the problem
+has no exception, details such as `Occurrences:` get none either.
 
 **Only your frames.** The real stack trace for this failure is long, and almost all of it is EF Core and ASP.NET Core.
 The model gets the two frames from your code, nearest the cause first. Framework frames only appear, under a
@@ -51,12 +52,12 @@ heading that says so, when the exception has no frames from your code at all.
 GUID, 36 characters of hex and dashes, costs a surprising number of tokens out of a very tight budget.
 
 **The context lines are filtered.** "Logged just before" could be any line written in the moments before the failure,
-and on a busy server most of those belong to other requests running at the same time. Feeding them to the model
-invites it to connect things that have nothing to do with each other; an early version did exactly that. So LogLens
-only includes lines that share a value with the failure (here, the group id `2069d36e…`) and says so in the title.
-When no line shares a value, the title warns that the lines *may be from other requests running at the same time*.
+and on a busy server most of those belong to other requests running at the same time. Feeding them to the model invites
+it to connect things that have nothing to do with each other. So LogLens only includes lines that share a value with the
+failure (here, the group id `2069d36e…`) and says so in the title. When no line shares a value, the whole section is
+left out. The app still shows you those lines; only the model does not get them.
 
-That last line is also the most useful one in this example. A task was being created in the same group at the moment
+The last line of the example is also its most useful one. A task was being created in the same group at the moment
 the dashboard query failed, which is the clue to the real bug.
 
 ## Making it fit
@@ -154,6 +155,23 @@ You may wonder why the bad answer itself is not sent back with a "please fix thi
 cost up to 500 more tokens, which the budget does not have, and it would put the bad answer right in front of the
 model, inviting it to repeat it (chapter 5 shows how strongly a model copies what it sees). If the second answer fails too, the group is shown as failed, with the reason, rather
 than with half an explanation.
+
+## Deciding the kind
+
+The model writes `kind` (`crash`, `handled-failure` or `expected`) as part of its answer, but that word is not the final
+one. A rate limiter that turns a request away is doing its job, so its kind should be `expected`. After a readable
+answer, LogLens asks about the kind separately, with two narrow questions below the logged message and exception chain:
+
+```text
+Does this report a deliberate limit or check doing its job? Answer with exactly No or Yes.
+Does this report that something broke or went wrong? Answer with exactly No or Yes.
+```
+
+Only a clear Yes to the first and a clear No to the second changes the kind to `expected`. Anything else, including a
+question that fails, leaves the kind as the model wrote it, and when it already wrote `expected`, nothing is asked. The
+questions show the model what was logged and not its own explanation, which it would only be agreeing with. This is
+the weakest of the checks: Phi-4-mini answers Yes to both questions about a rate limit, which leaves its kind at
+`handled-failure`.
 
 ## Remembering
 

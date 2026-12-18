@@ -102,7 +102,7 @@ A line only counts as the start of an exception when its type name ends in `Exce
 (`System.TimeoutException`) or is followed by a colon and a message. That simple rule keeps an ordinary sentence like
 "Exception handling is enabled" from being read as an exception.
 
-Real logs throw some curve balls here, and the parser handles the ones we met. EF Core, for example, writes the
+Real logs throw some curve balls here, and the parser handles these. EF Core, for example, writes the
 same exception *twice* in one event: once in its message and once as the exception itself. The parser stops at the
 second header, so the copy does not turn into a fake inner exception.
 

@@ -56,6 +56,13 @@ so far, about 128 KB per token for Phi-4-mini. `ChatSession` reserved that memor
 system froze while Windows tried to page it. The web service reserves only what one request needs, so that is the
 road LogLens takes. (The bug is reported upstream as microsoft/Foundry-Local#1207.)
 
+### Freeing the memory
+
+The app can stop the model while it stays open. Foundry's own unload is not enough for that: it reports success, but on
+the GPU the process keeps the model's memory (about 4 GB of RAM and 3.7 GB on the graphics card), and the next load
+comes on top. So LogLens ends the process: it closes its connection, `foundry-local-host.exe` exits about 5 seconds
+later, and only then does the app say that the memory is free. The next explanation starts a new process.
+
 ### One interface for every model
 
 The web service speaks the same protocol as OpenAI's API, which means LogLens can use the ordinary OpenAI client for
