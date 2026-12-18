@@ -1,14 +1,12 @@
+<h1 align="center">LogLens</h1>
+
 <p align="center">
-# LogLens
+<strong>A Windows app that points .NET developers to the right problem in their logs, and explains it with an AI model
+that runs on their own PC.</strong>
 </p>
 
 <p align="center">
-**A Windows app that points .NET developers to the right problem in their logs, and explains it with an AI model
-that runs on their own PC.**
-</p>
-
-<p align="center">
-<img width="256" height="256" alt="mac_256" src="https://github.com/user-attachments/assets/17868c5d-4937-430d-b503-edc3537c1a1e" />
+<img width="256" height="256" alt="LogLens icon" src="assets/AppIcon.appiconset/mac_256.png" />
 </p>
 
 <p align="center">
