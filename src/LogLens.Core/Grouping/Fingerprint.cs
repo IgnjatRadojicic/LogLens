@@ -46,7 +46,7 @@ public sealed record Fingerprint(FingerprintKind Kind, string Key)
         {
             var innermost = exception.Innermost;
             IEnumerable<string> parts = connectionFailures?.Contains(innermost.Type) == true
-                ? [ConnectionFailurePart, innermost.Type, MessageNormalizer.Normalize(innermost.Message)]
+                ? [ConnectionFailurePart, innermost.Type, MessageNormalizer.Normalize(innermost.Message, keepPorts: true)]
                 : [exception.Type, innermost.Type, .. FramesNearestTheCause(exception)];
             return new Fingerprint(FingerprintKind.Exception, Join(parts.Concat(handlers.SelectMany(h => h.FingerprintParts(logEvent)))));
         }

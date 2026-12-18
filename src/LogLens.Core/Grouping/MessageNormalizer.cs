@@ -10,7 +10,8 @@ namespace LogLens.Core.Grouping;
 /// </summary>
 public static partial class MessageNormalizer
 {
-    public static string Normalize(string message)
+    /// <param name="keepPorts">Keep the port in <c>localhost:6379</c>: for messages that name the server that could not be reached.</param>
+    public static string Normalize(string message, bool keepPorts = false)
     {
         var text = CollapseJson(message.Split('\n')[0]);
         text = GuidRegex().Replace(text, "{guid}");
@@ -21,7 +22,7 @@ public static partial class MessageNormalizer
         text = SingleQuotedRegex().Replace(text, "'{*}'");
         text = DoubleQuotedRegex().Replace(text, "\"{*}\"");
         text = HexRegex().Replace(text, "{hex}");
-        text = NumberRegex().Replace(text, number => IsStatusCode(text, number) ? number.Value : "{n}");
+        text = NumberRegex().Replace(text, number => IsStatusCode(text, number) || (keepPorts && IsPort(text, number)) ? number.Value : "{n}");
         return WhitespaceRegex().Replace(text, " ").Trim();
     }
 
@@ -103,6 +104,14 @@ public static partial class MessageNormalizer
         && number.Value.All(char.IsAsciiDigit)
         && number.Value[0] is >= '1' and <= '5'
         && StatusContextRegex().IsMatch(text.AsSpan(0, number.Index));
+
+    /// <summary>A port: up to 5 digits right after a host and a colon, as in <c>localhost:6379</c> or <c>[::1]:5432</c>.</summary>
+    private static bool IsPort(string text, Match number) =>
+        number.Length <= 5
+        && number.Value.All(char.IsAsciiDigit)
+        && number.Index >= 2
+        && text[number.Index - 1] == ':'
+        && (char.IsLetterOrDigit(text[number.Index - 2]) || text[number.Index - 2] == ']');
 
     /// <summary>
     /// Replaces each JSON object, and each array of objects or strings, with <c>{json}</c>: a logged API response

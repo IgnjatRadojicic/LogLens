@@ -327,6 +327,27 @@ public class GroupingTests
     }
 
     [Fact]
+    public void Two_ports_on_one_host_are_two_problems()
+    {
+        var result = Group([.. RedisDown("GetRefreshTokenAsync"), .. RedisDown("GetRefreshTokenAsync", host: "localhost:6380")]);
+
+        Assert.Equal(2, result.Groups.Count);
+        Assert.Contains("localhost:6379", result.Groups[0].Fingerprint.Key, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Connection refused localhost:6379", "Connection refused localhost:6379")]
+    [InlineData("Connection refused 127.0.0.1:5432", "Connection refused {n}:5432")]
+    [InlineData("Connection refused [::1]:5432", "Connection refused [::{n}]:5432")]
+    [InlineData("Retry 3 of 5: give up", "Retry {n} of {n}: give up")]
+    public void Ports_stay_when_asked(string message, string expected) =>
+        Assert.Equal(expected, MessageNormalizer.Normalize(message, keepPorts: true));
+
+    [Fact]
+    public void Ports_become_numbers_by_default() =>
+        Assert.Equal("Connection refused localhost:{n}", MessageNormalizer.Normalize("Connection refused localhost:6379"));
+
+    [Fact]
     public void Other_exceptions_still_split_by_the_method_that_threw_them()
     {
         string[] Empty(string method) =>

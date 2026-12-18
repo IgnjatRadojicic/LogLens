@@ -70,7 +70,7 @@ public static class GroupMerger
             FirstSeen = groups.Min(g => g.FirstSeen),
             LastSeen = groups.Max(g => g.LastSeen),
             Categories = [.. groups.SelectMany(g => g.Categories).Distinct(StringComparer.Ordinal)],
-            Messages = [.. groups.SelectMany(g => g.Messages).DistinctBy(MessageNormalizer.Normalize).Take(MaxMessages)],
+            Messages = [.. groups.SelectMany(g => g.Messages).DistinctBy(message => MessageNormalizer.Normalize(message)).Take(MaxMessages)],
             Facts = [.. groups.SelectMany(g => g.Facts).Distinct(StringComparer.Ordinal)],
             Hints = [.. groups.SelectMany(g => g.Hints).Distinct(StringComparer.Ordinal)],
             DuplicatesSkipped = groups.Sum(g => g.DuplicatesSkipped),
