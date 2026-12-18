@@ -6,7 +6,7 @@ public class ExplanationReaderTests
 {
     /// <summary>The example answer from Prompts/explain.md.</summary>
     private const string PromptExample =
-        """{"title": "Duplicate email on registration", "kind": "crash", "category": "database", "severity": "medium", "whatHappened": "Registering a user failed 4 times because the database already had a user with that email.", "likelyCause": "RegisterAsync inserts the user without checking for an existing email, or two sign-ups for the same email raced.", "suggestedFix": "Check for the email in RegisterAsync before inserting, and catch DbUpdateException with SqlState 23505 there to return 409 Conflict instead of 500.", "confidence": "high"}""";
+        """{"logShows": "UserService.RegisterAsync (line 42) failed 4 times: duplicate key on the unique constraint IX_Users_Email.", "likelyCause": "RegisterAsync inserts the user without checking for an existing email, or two sign-ups raced.", "suggestedFix": "Check for the email in RegisterAsync before inserting, and return 409 Conflict on SqlState 23505.", "evidenceLine": 3, "title": "Duplicate email on registration", "kind": "crash", "category": "database", "severity": "medium"}""";
 
     private const string Minimal =
         """{"title": "T", "whatHappened": "W", "likelyCause": "L", "suggestedFix": "S"}""";
@@ -35,10 +35,10 @@ public class ExplanationReaderTests
                 ProblemKind.Crash,
                 "database",
                 ProblemSeverity.Medium,
-                "Registering a user failed 4 times because the database already had a user with that email.",
-                "RegisterAsync inserts the user without checking for an existing email, or two sign-ups for the same email raced.",
-                "Check for the email in RegisterAsync before inserting, and catch DbUpdateException with SqlState 23505 there to return 409 Conflict instead of 500.",
-                Confidence.High),
+                "UserService.RegisterAsync (line 42) failed 4 times: duplicate key on the unique constraint IX_Users_Email.",
+                "RegisterAsync inserts the user without checking for an existing email, or two sign-ups raced.",
+                "Check for the email in RegisterAsync before inserting, and return 409 Conflict on SqlState 23505.",
+                3),
             explanation);
     }
 
@@ -96,20 +96,49 @@ public class ExplanationReaderTests
         Assert.Equal(expected, Read(Minimal.Replace("}", $", \"severity\": \"{word}\"}}", StringComparison.Ordinal)).Severity);
 
     [Theory]
-    [InlineData("low", Confidence.Low)]
-    [InlineData("Medium", Confidence.Medium)]
-    [InlineData("high", Confidence.High)]
-    [InlineData("90%", Confidence.Unknown)]
-    public void Confidence_words_are_read_and_unknown_ones_do_not_fail(string word, Confidence expected) =>
-        Assert.Equal(expected, Read(Minimal.Replace("}", $", \"confidence\": \"{word}\"}}", StringComparison.Ordinal)).Confidence);
+    [InlineData("7", 7)]
+    [InlineData("\"7\"", 7)]
+    [InlineData("\"[7]\"", 7)]
+    [InlineData("0", 0)]
+    [InlineData("-3", 0)]
+    [InlineData("\"none\"", 0)]
+    public void The_evidence_line_is_read_as_a_number_and_nothing_else_is_copied_yet(string value, int expected)
+    {
+        var explanation = Read(Minimal.Replace("}", $", \"evidenceLine\": {value}}}", StringComparison.Ordinal));
+
+        Assert.Equal((expected, "", null), (explanation.EvidenceLine, explanation.EvidenceQuote, explanation.Evidence));
+    }
+
+    [Fact]
+    public void LogShows_fills_what_happened_and_the_older_whatHappened_still_reads()
+    {
+        Assert.Equal("L1", Read("""{"title": "T", "logShows": "L1", "likelyCause": "L", "suggestedFix": "S"}""").WhatHappened);
+        Assert.Equal("W", Read(Minimal).WhatHappened);
+    }
+
+    [Theory]
+    [InlineData("""{"whatHappened": "W", "likelyCause": "Redis is down"}""", "Redis is down")]
+    [InlineData("""Here it is: ```json {"LikelyCause": "Redis is down"} ```""", "Redis is down")]
+    public void A_cause_only_answer_reads_its_cause(string answer, string expected)
+    {
+        Assert.True(ExplanationReader.TryReadCause(answer, out var cause));
+        Assert.Equal(expected, cause);
+    }
+
+    [Theory]
+    [InlineData("Sorry, I cannot help with that.")]
+    [InlineData("""{"whatHappened": "W"}""")]
+    [InlineData("""{"likelyCause": "cut off""")]
+    public void A_cause_only_answer_without_a_cause_is_not_read(string answer) =>
+        Assert.False(ExplanationReader.TryReadCause(answer, out _));
 
     [Fact]
     public void Missing_optional_fields_get_their_defaults()
     {
         var explanation = Read(Minimal);
 
-        Assert.Equal((ProblemKind.Unknown, "other", ProblemSeverity.Unknown, Confidence.Unknown),
-            (explanation.Kind, explanation.Category, explanation.Severity, explanation.Confidence));
+        Assert.Equal((ProblemKind.Unknown, "other", ProblemSeverity.Unknown, 0),
+            (explanation.Kind, explanation.Category, explanation.Severity, explanation.EvidenceLine));
     }
 
     [Fact]
@@ -140,7 +169,7 @@ public class ExplanationReaderTests
     {
         var error = Error("""{"title": "T", "whatHappened": "  ", "suggestedFix": null, "kind": "crash"}""");
 
-        Assert.Equal("The answer's JSON has no text for whatHappened, likelyCause, suggestedFix.", error);
+        Assert.Equal("The answer's JSON has no text for logShows, likelyCause, suggestedFix.", error);
     }
 
     [Theory]

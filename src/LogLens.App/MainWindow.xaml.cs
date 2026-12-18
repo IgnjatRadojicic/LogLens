@@ -395,6 +395,14 @@ public sealed partial class MainWindow : Window, IShellServices
         }
     }
 
+    private async void DoubleCheck_Click(object sender, RoutedEventArgs e)
+    {
+        if (((FrameworkElement)sender).Tag is GroupItem group)
+        {
+            await ViewModel.DoubleCheckAsync(group);
+        }
+    }
+
     private void ShowLog_Click(object sender, RoutedEventArgs e)
     {
         if (ViewModel.LogDocument is { } log)

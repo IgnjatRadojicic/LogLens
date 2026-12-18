@@ -31,6 +31,20 @@ public class ProblemExplainerTests
         Assert.Equal((1, null, "fake-model"), (result.Attempts, result.Error, result.ModelId));
         Assert.Same(BiggestGroup, result.Group);
         Assert.Single(model.Requests);
+        Assert.Equal(EvidenceLevel.Medium, result.Explanation.Evidence?.Level); // no quote: nothing more to ask
+    }
+
+    [Fact]
+    public async Task The_line_the_model_points_at_is_copied_and_checked_both_ways()
+    {
+        var line = ProblemPrompt.LabelledLine(ProblemPrompt.For(BiggestGroup)[1].Text, 2)!;
+        var model = new FakeChatClient(Answer(Good.Replace("}", ", \"evidenceLine\": 2}", StringComparison.Ordinal)), Answer("Yes."), Answer("No."));
+
+        var result = await new ProblemExplainer(model).ExplainAsync(BiggestGroup);
+
+        Assert.Equal((EvidenceLevel.High, line), (result.Explanation?.Evidence?.Level, result.Explanation?.EvidenceQuote));
+        Assert.Equal(3, model.Requests.Count);
+        Assert.Contains($"Line: {line}", model.Requests[1].Messages[^1].Text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -87,7 +101,7 @@ public class ProblemExplainerTests
         Assert.False(result.Succeeded);
         Assert.Null(result.Explanation);
         Assert.Equal(2, result.Attempts);
-        Assert.Equal("The answer's JSON has no text for whatHappened, likelyCause, suggestedFix.", result.Error);
+        Assert.Equal("The answer's JSON has no text for logShows, likelyCause, suggestedFix.", result.Error);
         Assert.Equal(2, model.Requests.Count);
     }
 

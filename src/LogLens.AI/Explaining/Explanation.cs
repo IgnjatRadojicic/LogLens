@@ -12,7 +12,7 @@ namespace LogLens.AI.Explaining;
 /// <param name="WhatHappened">What the log shows, in plain words.</param>
 /// <param name="LikelyCause">Why it probably happens; says what is missing when the log is not enough.</param>
 /// <param name="SuggestedFix">What to change, naming the method or setting.</param>
-/// <param name="Confidence">How sure the model is; low when the input was not enough.</param>
+/// <param name="EvidenceLine">The [number] of the input line the model says shows the cause; 0 for none.</param>
 public sealed record Explanation(
     string Title,
     ProblemKind Kind,
@@ -21,8 +21,14 @@ public sealed record Explanation(
     string WhatHappened,
     string LikelyCause,
     string SuggestedFix,
-    Confidence Confidence)
+    int EvidenceLine)
 {
+    /// <summary>The text of <see cref="EvidenceLine"/>, copied from the input by <c>EvidenceChecker</c>; empty for none.</summary>
+    public string EvidenceQuote { get; init; } = "";
+
+    /// <summary>How well the log backs <see cref="LikelyCause"/>, checked by <c>EvidenceChecker</c>; null until checked.</summary>
+    public Evidence? Evidence { get; init; }
+
     /// <summary>The categories the prompt offers. A model may still answer another word; it is kept as written.</summary>
     public static readonly IReadOnlyList<string> Categories =
         ["database", "external-service", "configuration", "code-bug", "validation", "auth", "infrastructure", "other"];
@@ -52,10 +58,27 @@ public enum ProblemSeverity
     Critical,
 }
 
-public enum Confidence
+/// <summary>How well the log backs a likely cause. Set by LogLens' checks, never by the model's own rating.</summary>
+public enum EvidenceLevel
 {
-    Unknown,
+    /// <summary>Evidence against the cause: the double-check found the model contradicting itself.</summary>
     Low,
+
+    /// <summary>Not shown that the log states the cause: the default whenever High is not proven.</summary>
     Medium,
+
+    /// <summary>The log itself states the cause.</summary>
     High,
+}
+
+/// <summary>The checked evidence level of an explanation and why it got it.</summary>
+/// <param name="Level">The level.</param>
+/// <param name="Reason">Why, in a few words, e.g. "the log states the cause".</param>
+public sealed record Evidence(EvidenceLevel Level, string Reason)
+{
+    /// <summary>True once the double-check ran.</summary>
+    public bool DoubleChecked { get; init; }
+
+    /// <summary>The cause most double-check samples agreed on, when it is not the shown one.</summary>
+    public string? AlternativeCause { get; init; }
 }

@@ -1,3 +1,4 @@
+using LogLens.AI.Explaining;
 using LogLens.Core.Exceptions;
 using LogLens.Core.Grouping;
 
@@ -6,6 +7,10 @@ namespace LogLens.Cli.Output;
 /// <summary>Short texts about a group, shared by the console and the JSON output.</summary>
 internal static class GroupText
 {
+    /// <summary>"Likely cause" only when the log states it; otherwise the model's cause is shown as a possibility.</summary>
+    public static string CauseHeading(Explanation explanation) =>
+        explanation.Evidence is { Level: not EvidenceLevel.High } ? "Possible cause" : "Likely cause";
+
     /// <summary>
     /// What went wrong in one line: <c>DbUpdateException ← PostgresException: 23505: duplicate key...</c>, or the
     /// message of an event without an exception.

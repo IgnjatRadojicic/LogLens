@@ -116,18 +116,31 @@ internal sealed class ConsoleView(IAnsiConsole console) : IReportView
     {
         var grid = new Grid().AddColumn(new GridColumn().NoWrap()).AddColumn();
         Row(grid, "What happened", explanation.WhatHappened);
-        Row(grid, "Likely cause", explanation.LikelyCause);
+        Row(grid, GroupText.CauseHeading(explanation), explanation.LikelyCause);
         Row(grid, "Suggested fix", explanation.SuggestedFix);
         if (GroupText.Frames(group.Group) is { Count: > 0 } frames)
         {
             Row(grid, "Where", string.Join(" ← ", frames.Select(GroupText.ShortMethod)));
         }
 
+        if (explanation.Evidence is { } evidence)
+        {
+            Row(grid, "Evidence", $"{Lower(evidence.Level)}: {evidence.Reason}{(evidence.DoubleChecked ? " (double-checked)" : "")}");
+            if (explanation.EvidenceQuote.Length > 0)
+            {
+                Row(grid, "Quote", explanation.EvidenceQuote);
+            }
+
+            if (evidence.AlternativeCause is { } alternative)
+            {
+                Row(grid, "Samples say", alternative);
+            }
+        }
+
         var meta = string.Join(" · ",
             KindText(explanation.Kind),
             explanation.Category,
             $"severity {Lower(explanation.Severity)}",
-            $"confidence {Lower(explanation.Confidence)}",
             Seen(group));
         var body = new Rows(grid, new Text(""), new Text(meta, new Style(Color.Grey)));
 

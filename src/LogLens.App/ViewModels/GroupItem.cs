@@ -75,7 +75,12 @@ public sealed partial class GroupItem : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Title), nameof(Category), nameof(Badges), nameof(HasExplanation), nameof(Properties))]
+    [NotifyPropertyChangedFor(nameof(EvidenceText), nameof(EvidenceQuote), nameof(HasEvidenceQuote), nameof(AlternativeText), nameof(HasAlternative), nameof(CanDoubleCheck), nameof(CauseHeading))]
     public partial Explanation? Explanation { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EvidenceText), nameof(CanDoubleCheck))]
+    public partial bool IsDoubleChecking { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsWaiting), nameof(IsExplaining), nameof(IsFailed), nameof(IsNotExplained), nameof(StateGlyph), nameof(Properties))]
@@ -113,10 +118,32 @@ public sealed partial class GroupItem : ObservableObject
 
     public bool IsNotExplained => State == ExplainState.NotExplained;
 
-    /// <summary>"High · crash · database · confidence medium".</summary>
+    /// <summary>"High · crash · database · evidence medium".</summary>
     public string Badges => Explanation is { } e
-        ? $"{e.Severity} · {KindText(e.Kind)} · {e.Category} · confidence {e.Confidence.ToString().ToLowerInvariant()}"
+        ? $"{e.Severity} · {KindText(e.Kind)} · {e.Category}" + (e.Evidence is { } evidence ? $" · evidence {evidence.Level.ToString().ToLowerInvariant()}" : "")
         : "";
+
+    /// <summary>"Medium: the quoted line does not state the cause (double-checked)".</summary>
+    public string EvidenceText => IsDoubleChecking
+        ? "Double-checking: asking the model 3 more times…"
+        : Explanation?.Evidence is { } e ? $"{e.Level}: {e.Reason}{(e.DoubleChecked ? " (double-checked)" : "")}" : "";
+
+    /// <summary>"Likely cause" only when the log states it; otherwise the model's cause is shown as a possibility.</summary>
+    public string CauseHeading => Explanation?.Evidence is { Level: not EvidenceLevel.High }
+        ? "Possible cause (not shown in the log)"
+        : "Likely cause";
+
+    /// <summary>The text the model copied from the log as its evidence.</summary>
+    public string EvidenceQuote => Explanation?.EvidenceQuote ?? "";
+
+    public bool HasEvidenceQuote => EvidenceQuote.Length > 0;
+
+    /// <summary>The cause most double-check samples agreed on, when it is not the shown one.</summary>
+    public string AlternativeText => Explanation?.Evidence?.AlternativeCause is { } cause ? $"Most samples say instead: {cause}" : "";
+
+    public bool HasAlternative => AlternativeText.Length > 0;
+
+    public bool CanDoubleCheck => Explanation?.Evidence is { DoubleChecked: false } && !IsDoubleChecking;
 
     /// <summary>"14 events · 09:12 → 11:48 · lines 220–1,180".</summary>
     public string Meta
@@ -181,7 +208,12 @@ public sealed partial class GroupItem : ObservableObject
                 rows.Add(new("Severity", e.Severity.ToString()));
                 rows.Add(new("Kind", KindText(e.Kind)));
                 rows.Add(new("Category", e.Category));
-                rows.Add(new("Confidence", e.Confidence.ToString()));
+                if (e.Evidence is { } evidence)
+                {
+                    rows.Add(new("Evidence", evidence.Level.ToString()));
+                    rows.Add(new("Evidence reason", evidence.Reason));
+                    rows.Add(new("Double-checked", evidence.DoubleChecked ? "Yes" : "No"));
+                }
             }
 
             if (ModelId is not null)

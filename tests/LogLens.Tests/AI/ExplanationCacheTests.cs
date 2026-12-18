@@ -11,7 +11,10 @@ public sealed class ExplanationCacheTests : IDisposable
 
     private static readonly Explanation Timeout = new(
         "Order save times out", ProblemKind.Crash, "database", ProblemSeverity.High,
-        "Saving orders timed out.", "A long lock on the orders table.", "Shorten the transaction in OrderService.Save.", Confidence.Medium);
+        "Saving orders timed out.", "A long lock on the orders table.", "Shorten the transaction in OrderService.Save.", 0)
+    {
+        Evidence = new Evidence(EvidenceLevel.Medium, "the log does not state the cause"),
+    };
 
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "loglens-tests", Guid.NewGuid().ToString("N"));
 
@@ -54,7 +57,8 @@ public sealed class ExplanationCacheTests : IDisposable
 
         var json = File.ReadAllText(FilePath);
         Assert.Contains("\"severity\": \"High\"", json, StringComparison.Ordinal);
-        Assert.Contains("\"version\": 1", json, StringComparison.Ordinal);
+        Assert.Contains("\"level\": \"Medium\"", json, StringComparison.Ordinal);
+        Assert.Contains($"\"version\": {ExplanationCache.FormatVersion}", json, StringComparison.Ordinal);
     }
 
     [Fact]

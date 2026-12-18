@@ -31,6 +31,8 @@ public sealed class ProblemExplainer(IChatClient chatClient)
     /// <summary>The most characters of the reader's reason that go into the retry note.</summary>
     private const int ErrorChars = 200;
 
+    private readonly EvidenceChecker _checker = new(chatClient);
+
     public async Task<ExplanationResult> ExplainAsync(ErrorGroup group, CancellationToken cancellationToken = default)
     {
         var clock = Stopwatch.StartNew();
@@ -44,7 +46,8 @@ public sealed class ProblemExplainer(IChatClient chatClient)
 
             if (ExplanationReader.TryRead(response.Text, out var explanation, out error))
             {
-                return new ExplanationResult(group, explanation, Error: null, response.ModelId, clock.Elapsed, attempt)
+                var checkedExplanation = await _checker.CheckAsync(request[^1].Text, explanation, cancellationToken);
+                return new ExplanationResult(group, checkedExplanation, Error: null, response.ModelId, clock.Elapsed, attempt)
                 {
                     InputTokens = response.Usage?.InputTokenCount,
                     OutputTokens = response.Usage?.OutputTokenCount,
@@ -58,6 +61,10 @@ public sealed class ProblemExplainer(IChatClient chatClient)
             OutputTokens = response?.Usage?.OutputTokenCount,
         };
     }
+
+    /// <summary>Asks the model for more causes and compares them with the explanation's: see <see cref="EvidenceChecker"/>.</summary>
+    public Task<Evidence> DoubleCheckAsync(ErrorGroup group, Explanation explanation, CancellationToken cancellationToken = default) =>
+        _checker.DoubleCheckAsync(group, explanation, cancellationToken);
 
     /// <summary>
     /// Low temperature: the same group should get nearly the same explanation each time. JSON mode: Foundry's

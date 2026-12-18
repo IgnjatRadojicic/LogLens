@@ -74,6 +74,10 @@ internal class ModelSettings : CommandSettings
     [Description($"Use this model variant, e.g. Phi-4-mini-instruct-generic-gpu:5, instead of choosing one. Same as {FoundryLocalSettings.ModelEnvironmentVariable}.")]
     public string? Model { get; set; }
 
+    [CommandOption("--double-check")]
+    [Description("After each explanation, ask the model 3 more times and lower the evidence level when its causes disagree. Slower.")]
+    public bool DoubleCheck { get; set; }
+
     [CommandOption("--cpu")]
     [Description("Allow the CPU variant when no GPU or NPU variant loads. It takes minutes per group.")]
     public bool Cpu { get; set; }
@@ -111,7 +115,8 @@ internal sealed class AnalyzeCommand : AsyncCommand<AnalyzeSettings>
             settings.Config,
             UseModel: !settings.NoAi,
             settings.Top,
-            settings.Group);
+            settings.Group,
+            settings.DoubleCheck);
 
         try
         {

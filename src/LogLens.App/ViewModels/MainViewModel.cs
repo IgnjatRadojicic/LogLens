@@ -545,6 +545,59 @@ public sealed partial class MainViewModel : ObservableObject
         StartWorker();
     }
 
+    /// <summary>
+    /// Asks the model 3 more times about an explained group and lowers its evidence level when the causes disagree.
+    /// Runs only while nothing else uses the model; groups queued meanwhile start afterwards.
+    /// </summary>
+    public async Task DoubleCheckAsync(GroupItem group)
+    {
+        if (!UseModel || _workerRunning || !group.CanDoubleCheck || group.Explanation is not { } explanation)
+        {
+            StatusText = _workerRunning ? "Wait until the model is free to double-check" : StatusText;
+            return;
+        }
+
+        _workerRunning = true;
+        _explaining = new CancellationTokenSource();
+        var cancellationToken = _explaining.Token;
+        group.IsDoubleChecking = true;
+        NotifyCommands();
+        try
+        {
+            State = ShellState.Busy;
+            if (!_model.IsLoaded && !await StartModelAsync(cancellationToken))
+            {
+                return;
+            }
+
+            StatusText = $"Double-checking group {group.Number}";
+            var evidence = await _model.DoubleCheckAsync(group.Group, explanation, cancellationToken);
+            group.Explanation = explanation with { Evidence = evidence };
+            Cache.Set(group.Fingerprint, group.Explanation, group.ModelId);
+            StatusText = $"Double-checked group {group.Number}: evidence {evidence.Level.ToString().ToLowerInvariant()}";
+            Log($"Group {group.Number} double-checked: {evidence.Level}, {evidence.Reason}");
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            StatusText = "Stopped";
+        }
+        catch (Exception e)
+        {
+            StatusText = "The double-check failed";
+            Log($"Double-check of group {group.Number} failed: {e.Message}");
+        }
+        finally
+        {
+            group.IsDoubleChecking = false;
+            _workerRunning = false;
+            _explaining.Dispose();
+            _explaining = null;
+            State = HasLog ? ShellState.Ready : ShellState.NoLog;
+            NotifyCommands();
+            StartWorker();
+        }
+    }
+
     private bool CanExplain() => UseModel && _groups.Count > 0;
 
     private bool CanExplainSelected() => UseModel && SelectedGroup is not null;

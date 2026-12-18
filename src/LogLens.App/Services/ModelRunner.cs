@@ -59,6 +59,13 @@ public sealed class ModelRunner : IAsyncDisposable
         return Task.Run(() => explainer.ExplainAsync(group, cancellationToken), cancellationToken);
     }
 
+    /// <summary>The double-check of an explained group, off the UI thread.</summary>
+    public Task<Evidence> DoubleCheckAsync(ErrorGroup group, Explanation explanation, CancellationToken cancellationToken)
+    {
+        var explainer = _explainer ?? throw new InvalidOperationException("The model is not loaded.");
+        return Task.Run(() => explainer.DoubleCheckAsync(group, explanation, cancellationToken), cancellationToken);
+    }
+
     /// <summary>Frees the model. Foundry Local's cleanup talks to its host and can take a few seconds.</summary>
     public async ValueTask UnloadAsync()
     {

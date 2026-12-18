@@ -37,7 +37,11 @@ public static partial class ProblemPrompt
 
     private const string ResourceName = "LogLens.AI.Explaining.Prompts.explain.md";
 
-    private static readonly Lazy<string> LazyInstructions = new(LoadInstructions);
+    private const string CauseResourceName = "LogLens.AI.Explaining.Prompts.cause.md";
+
+    private static readonly Lazy<string> LazyInstructions = new(() => LoadInstructions(ResourceName));
+
+    private static readonly Lazy<string> LazyCauseInstructions = new(() => LoadInstructions(CauseResourceName));
 
     /// <summary>From generous to minimal: the text is built with each in turn until it fits.</summary>
     private static readonly Limits[] Steps =
@@ -53,6 +57,9 @@ public static partial class ProblemPrompt
     /// <summary>The system message: <c>Prompts/explain.md</c>, built into this DLL.</summary>
     public static string Instructions => LazyInstructions.Value;
 
+    /// <summary>The system message for the double-check's samples: <c>Prompts/cause.md</c>, asking only for the cause.</summary>
+    public static string CauseInstructions => LazyCauseInstructions.Value;
+
     /// <summary>The messages for one group: the instructions, then the group's description in the space left.</summary>
     /// <param name="group">The problem group to describe.</param>
     /// <param name="reservedTokens">
@@ -62,7 +69,38 @@ public static partial class ProblemPrompt
     public static IReadOnlyList<ChatMessage> For(ErrorGroup group, int reservedTokens = 0) =>
     [
         new(ChatRole.System, Instructions),
-        new(ChatRole.User, Describe(group, PromptTokenBudget - EstimateTokens(Instructions) - reservedTokens)),
+        new(ChatRole.User, Label(Describe(group, PromptTokenBudget - EstimateTokens(Instructions) - LabelTokens - reservedTokens))),
+    ];
+
+    /// <summary>Room for the [n] labels: about 2 estimated tokens on each of up to 40 lines.</summary>
+    private const int LabelTokens = 80;
+
+    /// <summary>
+    /// Puts "[1] ", "[2] " … before each content line, so the model can point at a line by its number. Section headers
+    /// ("Exception chain:") get none: they never state a cause, and the model picked them in place of the line below.
+    /// </summary>
+    public static string Label(string text)
+    {
+        var number = 0;
+        return string.Join('\n', text.Split('\n').Select(line => line.Trim().Length == 0 || IsHeader(line) ? line : $"[{++number}] {line}"));
+    }
+
+    /// <summary>A section header of <see cref="Describe"/>: not indented, not a list item, ending in a colon.</summary>
+    private static bool IsHeader(string line) =>
+        !char.IsWhiteSpace(line[0]) && !line.StartsWith("- ", StringComparison.Ordinal) && line.TrimEnd().EndsWith(':');
+
+    /// <summary>The text of line [<paramref name="number"/>] in a labelled text, without its label; null when there is none.</summary>
+    public static string? LabelledLine(string text, int number)
+    {
+        var label = $"[{number}] ";
+        return text.Split('\n').FirstOrDefault(line => line.StartsWith(label, StringComparison.Ordinal))?[label.Length..].Trim();
+    }
+
+    /// <summary>The messages for one double-check sample: the cause-only instructions, then the group's description.</summary>
+    public static IReadOnlyList<ChatMessage> CauseOnly(ErrorGroup group) =>
+    [
+        new(ChatRole.System, CauseInstructions),
+        new(ChatRole.User, Describe(group, PromptTokenBudget - EstimateTokens(CauseInstructions))),
     ];
 
     /// <summary>
@@ -341,10 +379,10 @@ public static partial class ProblemPrompt
     [GeneratedRegex(@"\b[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\b|\b(?=[0-9a-fA-F]*\d)[0-9a-fA-F]{16,}\b|(?<base64>(?<![A-Za-z0-9+])[A-Za-z0-9+]{32,}={0,2})")]
     private static partial Regex LongIdRegex();
 
-    private static string LoadInstructions()
+    private static string LoadInstructions(string resourceName)
     {
-        using var stream = typeof(ProblemPrompt).Assembly.GetManifestResourceStream(ResourceName)
-            ?? throw new InvalidOperationException($"The resource {ResourceName} is missing from LogLens.AI.dll.");
+        using var stream = typeof(ProblemPrompt).Assembly.GetManifestResourceStream(resourceName)
+            ?? throw new InvalidOperationException($"The resource {resourceName} is missing from LogLens.AI.dll.");
         using var reader = new StreamReader(stream);
         return reader.ReadToEnd().ReplaceLineEndings("\n").Trim();
     }

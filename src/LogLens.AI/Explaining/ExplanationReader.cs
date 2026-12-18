@@ -13,7 +13,7 @@ namespace LogLens.AI.Explaining;
 public static class ExplanationReader
 {
     /// <summary>The fields without which an explanation says nothing useful.</summary>
-    private static readonly string[] RequiredText = ["title", "whatHappened", "likelyCause", "suggestedFix"];
+    private static readonly string[] RequiredText = ["title", "logShows", "likelyCause", "suggestedFix"];
 
     private static readonly JsonDocumentOptions Options = new()
     {
@@ -55,7 +55,10 @@ public static class ExplanationReader
             var fields = Fields(document.RootElement);
             string? Text(string name) => fields.TryGetValue(Normalize(name), out var value) ? ToText(value) : null;
 
-            var missing = RequiredText.Where(name => string.IsNullOrWhiteSpace(Text(name))).ToList();
+            // "logShows" was "whatHappened" before the prompt asked for the log first; both are read.
+            string? Field(string name) => name == "logShows" ? Text("logShows") ?? Text("whatHappened") : Text(name);
+
+            var missing = RequiredText.Where(name => string.IsNullOrWhiteSpace(Field(name))).ToList();
             if (missing.Count > 0)
             {
                 error = $"The answer's JSON has no text for {string.Join(", ", missing)}.";
@@ -67,12 +70,42 @@ public static class ExplanationReader
                 ToKind(Text("kind")),
                 Text("category") is { Length: > 0 } category ? category.ToLowerInvariant() : "other",
                 ToSeverity(Text("severity")),
-                Text("whatHappened")!,
+                Field("logShows")!,
                 Text("likelyCause")!,
                 Text("suggestedFix")!,
-                ToConfidence(Text("confidence")));
+                fields.TryGetValue(Normalize("evidenceLine"), out var line) ? ToLine(line) : 0);
             error = null;
             return true;
+        }
+    }
+
+    /// <summary>A line number written as a number or as text ("7", "[7]"); 0 for anything else.</summary>
+    private static int ToLine(JsonElement value) => value.ValueKind switch
+    {
+        JsonValueKind.Number when value.TryGetInt32(out var number) && number > 0 => number,
+        JsonValueKind.String when int.TryParse(value.GetString()?.Trim().Trim('[', ']'), out var number) && number > 0 => number,
+        _ => 0,
+    };
+
+    /// <summary>Reads the likely cause from a cause-only answer (<c>Prompts/cause.md</c>).</summary>
+    public static bool TryReadCause(string answer, [NotNullWhen(true)] out string? cause)
+    {
+        cause = null;
+        if (FindObject(answer) is not { } json)
+        {
+            return false;
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(json, Options);
+            var fields = Fields(document.RootElement);
+            cause = fields.TryGetValue(Normalize("likelyCause"), out var value) ? ToText(value) : null;
+            return !string.IsNullOrWhiteSpace(cause);
+        }
+        catch (JsonException)
+        {
+            return false;
         }
     }
 
@@ -159,13 +192,6 @@ public static class ExplanationReader
         _ => ProblemSeverity.Unknown,
     };
 
-    private static Confidence ToConfidence(string? word) => Normalize(word) switch
-    {
-        "low" => Confidence.Low,
-        "medium" => Confidence.Medium,
-        "high" => Confidence.High,
-        _ => Confidence.Unknown,
-    };
 
     /// <summary>Letters and digits only, lower case: "Handled-Failure", "handled_failure" and "handledFailure" become "handledfailure".</summary>
     private static string Normalize(string? word) =>

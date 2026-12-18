@@ -18,14 +18,16 @@ public class ProblemPromptTests
     private static string SampleText(string exceptionType) =>
         ProblemPrompt.For(SampleGroups.Single(g => g.Example.Exception?.Type == exceptionType))[1].Text;
 
-    private static string[] Lines(string text) => text.Split(Environment.NewLine);
+    /// <summary>The text's lines without their [n] labels.</summary>
+    private static string[] Lines(string text) =>
+        [.. text.Split(Environment.NewLine).Select(line => System.Text.RegularExpressions.Regex.Replace(line, @"^\[\d+\] ", ""))];
 
     [Fact]
     public void The_instructions_ask_for_every_field_and_offer_every_category()
     {
         var instructions = ProblemPrompt.Instructions;
 
-        string[] fields = ["title", "kind", "category", "severity", "whatHappened", "likelyCause", "suggestedFix", "confidence"];
+        string[] fields = ["logShows", "likelyCause", "suggestedFix", "evidenceLine", "title", "kind", "category", "severity"];
         Assert.All(fields, field => Assert.Contains($"\"{field}\"", instructions, StringComparison.Ordinal));
         Assert.All(Explanation.Categories, category => Assert.Contains($"\"{category}\"", instructions, StringComparison.Ordinal));
     }
@@ -37,7 +39,10 @@ public class ProblemPromptTests
 
         Assert.Equal([ChatRole.System, ChatRole.User], messages.Select(m => m.Role));
         Assert.Equal(ProblemPrompt.Instructions, messages[0].Text);
-        Assert.StartsWith("Problem group: exception", messages[1].Text, StringComparison.Ordinal);
+        Assert.StartsWith("[1] Problem group: exception", messages[1].Text, StringComparison.Ordinal);
+        Assert.All(Lines(messages[1].Text).Zip(messages[1].Text.Split(Environment.NewLine)), pair =>
+            Assert.True(pair.First.Trim().Length == 0 || pair.Second.StartsWith('[') || pair.Second.EndsWith(':'), pair.Second));
+        Assert.Contains($"{Environment.NewLine}Exception chain:{Environment.NewLine}", messages[1].Text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -45,7 +50,7 @@ public class ProblemPromptTests
     {
         var group = SampleGroups.First(g => g.Example.Exception is not null);
 
-        var several = ProblemPrompt.For(group with { Places = ["App.Cache.GetToken", "App.Cache.IsVerified"] })[1].Text;
+        var several = string.Join(Environment.NewLine, Lines(ProblemPrompt.For(group with { Places = ["App.Cache.GetToken", "App.Cache.IsVerified"] })[1].Text));
         var one = ProblemPrompt.For(group with { Places = ["App.Cache.GetToken"] })[1].Text;
 
         Assert.Contains($"The same failure came from 2 methods of your code:{Environment.NewLine}- App.Cache.GetToken{Environment.NewLine}- App.Cache.IsVerified", several, StringComparison.Ordinal);

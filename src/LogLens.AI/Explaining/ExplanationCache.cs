@@ -9,7 +9,7 @@ namespace LogLens.AI.Explaining;
 /// at once instead of asking the model again. A small JSON file:
 /// <code>
 /// {
-///   "version": 1,
+///   "version": 3,
 ///   "entries": {
 ///     "a41f09c2be": { "explanation": { "title": "…", … }, "modelId": "Phi-4-mini-instruct-generic-gpu:5", "explainedAt": "…" }
 ///   }
@@ -25,7 +25,7 @@ namespace LogLens.AI.Explaining;
 public sealed class ExplanationCache(string filePath)
 {
     /// <summary>Raise when explanations from older prompts should no longer be shown.</summary>
-    public const int FormatVersion = 1;
+    public const int FormatVersion = 3;
 
     /// <summary><c>%LOCALAPPDATA%\LogLens\explanations.json</c>, next to <see cref="Foundry.VariantMemory"/>'s file.</summary>
     public static string DefaultPath { get; } =
