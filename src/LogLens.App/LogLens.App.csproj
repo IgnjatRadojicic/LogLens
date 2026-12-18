@@ -59,4 +59,11 @@
     <HasPackageAndPublishMenu>true</HasPackageAndPublishMenu>
   </PropertyGroup>
 
+  <!-- Foundry Local's runtime and the Windows App SDK both ship Microsoft.Windows.AI.MachineLearning.dll; the package keeps the SDK's newer copy. -->
+  <Target Name="DropFoundryWindowsMlCopy" BeforeTargets="_ComputeAppxPackagePayload">
+    <ItemGroup>
+      <PackagingOutputs Remove="@(PackagingOutputs)" Condition="'%(Filename)%(Extension)' == 'Microsoft.Windows.AI.MachineLearning.dll' and $([System.String]::Copy('%(FullPath)').Contains('microsoft.ai.foundry.local.runtime'))" />
+    </ItemGroup>
+  </Target>
+
 </Project>
