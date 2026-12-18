@@ -31,7 +31,7 @@ From the [Releases](https://github.com/IgnjatRadojicic/LogLens/releases) page:
 | File | What |
 |---|---|
 | `LogLens-0.1.0-cli-win-x64.zip` | The `loglens` command-line tool. Self-contained: no .NET install needed. Unzip and run `loglens.exe`. |
-| App package | Coming in the next release: the MSIX build still has a packaging conflict to fix. Until then, build the app from source. |
+| `LogLens-0.1.0-app-win-x64.zip` | The desktop app: an unsigned MSIX package, the Windows App Runtime it needs, and `Install.ps1`. |
 
 Both need Windows x64. A GPU is strongly recommended (any DirectX 12 GPU through WebGPU; NPUs are used when present).
 The first explanation downloads Phi-4-mini, a few GB, into `%USERPROFILE%\.foundry\cache\models`.
