@@ -59,6 +59,8 @@ email). Long ids are shortened.
    and load the variant, JSON-shaped prompt, parse and validate the reply (retry once on bad JSON).
 5. `PhiSilicaBackend` + `BackendSelector` (done; the selector is for the App, the CLI stays on Foundry Local).
 6. CLI: `loglens analyze app.log` prints a ranked table of groups and streams each explanation.
+7. Real logs and tuning (done 2026-12-18 on a Plantitask log; results and fixes in `DAY1.md`, Stage 7). Next: the
+   evidence check (`evidence-check.md`) and better answers on subtle bugs.
 
 ## Day 2 (half day): UI and polish
 

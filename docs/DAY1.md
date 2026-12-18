@@ -131,6 +131,19 @@ loglens explain   (stdin)
 - Check explanations by hand, tune `explain.md`, record valid-JSON rate and seconds per group.
 - README, commit, tag `day1`.
 
+**Done (2026-12-17/18):**
+- Real log: the Plantitask API run locally (Postgres, Redis in WSL) with a curl script sent at it, Redis stopped
+  midway. Phi-4-mini on Foundry Local: 13 groups, 13/13 valid JSON, 382 s with the model load, median ~10 s a group
+  (42-94 s for four groups while RAM was nearly full).
+- Grouping fixes from that log (13 -> 5 groups): the parser stops at a second copy of the exception (EF Core logs it
+  twice), a failure logged by a library and then by the app is one group, message keys turn value-like words into
+  `{*}`, and a server that cannot be reached is keyed by its innermost message (host and port), with every calling
+  method kept in `ErrorGroup.Places`.
+- Answers: right on the Redis outage, wrong on the "transaction is already completed" bug (it said conflict or
+  isolation level), generic on message-only warnings, and `confidence: high` on the wrong answers. Self-rated
+  confidence is replaced by a checked evidence level, see `docs/evidence-check.md`.
+- No `day1` tag: the first release is `v0.1.0` (CLI zip and the App's MSIX).
+
 ---
 
 ## Risks and fallbacks
