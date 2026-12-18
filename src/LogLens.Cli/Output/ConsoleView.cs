@@ -99,7 +99,7 @@ internal sealed class ConsoleView(IAnsiConsole console) : IReportView
                 new Text(g.Count.ToString("N0", CultureInfo.InvariantCulture)),
                 new Text(g.LastSeen?.ToString("MM-dd HH:mm:ss", CultureInfo.InvariantCulture) ?? "-"),
                 new Text(GroupText.Cut(GroupText.Problem(g), ProblemWidth)),
-                new Text(GroupText.Frames(g, 1) is [var frame] ? GroupText.ShortMethod(frame) : "-", new Style(Color.Grey)),
+                new Text(GroupText.Where(g), new Style(Color.Grey)),
             ];
             if (several)
             {

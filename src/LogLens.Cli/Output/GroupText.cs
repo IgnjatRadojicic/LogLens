@@ -42,6 +42,11 @@ internal static class GroupText
         return inApp.Count > 0 ? inApp : [.. chain.SelectMany(e => e.Frames).Select(f => f.Method).Distinct().Take(count)];
     }
 
+    /// <summary>The overview's Where cell: every app method the failure came from, else the nearest frame.</summary>
+    public static string Where(ErrorGroup group) => group.Places.Count > 1
+        ? string.Join('\n', group.Places.Select(ShortMethod))
+        : Frames(group, 1) is [var frame] ? ShortMethod(frame) : "-";
+
     /// <summary><c>OrderService.CalculateTotal</c> from <c>SampleApp.Orders.OrderService.CalculateTotal</c>.</summary>
     public static string ShortMethod(string method)
     {

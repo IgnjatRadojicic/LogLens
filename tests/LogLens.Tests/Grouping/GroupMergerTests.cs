@@ -48,6 +48,23 @@ public class GroupMergerTests
     }
 
     [Fact]
+    public void The_same_problem_in_two_logs_keeps_the_places_of_both()
+    {
+        var file = Analyze("serilog.log");
+        (string, LogAnalysis) WithPlaces(string name, params string[] places)
+        {
+            var groups = file.Analysis.Grouping.Groups;
+            var changed = groups.Select((g, i) => i == 0 ? g with { Places = places } : g).ToList();
+            return (name, file.Analysis with { Grouping = file.Analysis.Grouping with { Groups = changed } });
+        }
+
+        var merged = GroupMerger.Merge([WithPlaces("a.log", "App.A", "App.B"), WithPlaces("b.log", "App.B", "App.C")]);
+
+        var group = merged.Single(g => g.Group.Fingerprint == file.Analysis.Grouping.Groups[0].Fingerprint);
+        Assert.Equal(["App.A", "App.B", "App.C"], group.Group.Places);
+    }
+
+    [Fact]
     public void Several_logs_are_sorted_by_level_then_count()
     {
         var merged = GroupMerger.Merge([Analyze("serilog.log"), Analyze("nlog.log")]);

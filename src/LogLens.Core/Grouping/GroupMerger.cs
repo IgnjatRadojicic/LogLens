@@ -74,6 +74,7 @@ public static class GroupMerger
             Facts = [.. groups.SelectMany(g => g.Facts).Distinct(StringComparer.Ordinal)],
             Hints = [.. groups.SelectMany(g => g.Hints).Distinct(StringComparer.Ordinal)],
             DuplicatesSkipped = groups.Sum(g => g.DuplicatesSkipped),
+            Places = [.. groups.SelectMany(g => g.Places).Distinct(StringComparer.Ordinal).Take(ErrorGroup.MaxPlaces)],
         };
         return new MergedGroup(0, merged, sources);
     }
