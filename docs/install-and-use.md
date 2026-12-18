@@ -10,8 +10,8 @@ From the [Releases](https://github.com/IgnjatRadojicic/LogLens/releases) page:
 
 | File | What |
 |---|---|
-| `LogLens-0.1.0-cli-win-x64.zip` | The `loglens` command-line tool. Self-contained: no .NET install needed. Unzip and run `loglens.exe`. |
-| `LogLens-0.1.0-app-win-x64.zip` | The desktop app: an unsigned MSIX package, the Windows App Runtime it needs, and `Install.ps1`. |
+| `LogLens-0.2.0-cli-win-x64.zip` | The `loglens` command-line tool. Self-contained: no .NET install needed. Unzip and run `loglens.exe`. |
+| `LogLens-0.2.0-app-win-x64.zip` | The desktop app: an unsigned MSIX package, the Windows App Runtime it needs, and `Install.ps1`. |
 
 Both need Windows x64. A GPU is strongly recommended (any DirectX 12 GPU, through WebGPU); an NPU is used when
 present. The first explanation downloads Phi-4-mini, a few GB, into `%USERPROFILE%\.foundry\cache\models`.
@@ -39,8 +39,9 @@ the lines logged just before it and the facts LogLens found.
 
 - **Explain All** explains every group in turn; the group you select always goes first.
 - **Show in Log** jumps to the group's first line in the raw log.
-- **Evidence** under the cause says whether the log itself states that cause. When it does not, the cause is shown as
-  a *possible* cause.
+- **Evidence** under the cause says how well the log backs it. *High*: the log states it. *Medium*: the log shows the
+  problem, but not that this is its cause. *Low*: nothing in the log backs it. Medium and Low are shown as a
+  *possible* cause.
 
 ## Using the CLI
 
@@ -75,10 +76,8 @@ Optional. Put it next to the log or in the current folder.
 - **Speed.** On a laptop GPU with 4 GB, a group takes about 10 to 60 seconds; longer when memory is tight.
 - **Explanations.** Right and useful when the log names the cause (a server that is down, a constraint violation, a
   status code). For subtle bugs the model can still guess. LogLens marks those answers: the cause is shown as a
-  possible cause, and its evidence level says the log does not state it.
-- **Double-check** (`--double-check`, and the button in the app) is experimental. It needs the model to vary its
-  answers, and Foundry Local currently answers the same way every time, so it is not reliable yet. See
-  [Checking the answer](how-it-works/06-checking-the-answer.md).
+  possible cause, with a Medium or Low evidence level. A High cause is in the log, but it can still be only *what*
+  went wrong and not *why*.
 - **Phi Silica** runs only in the installed app on a Copilot+ PC, and is untested on real hardware so far. Elsewhere
   the app and the CLI use Foundry Local.
 - Windows x64 only.

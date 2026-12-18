@@ -6,7 +6,7 @@
     <TargetFramework>net10.0-windows10.0.22621.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
     <RootNamespace>LogLens.App</RootNamespace>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <AssemblyName>LogLens</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\LogLens.ico</ApplicationIcon>
@@ -63,6 +63,13 @@
   <Target Name="DropFoundryWindowsMlCopy" BeforeTargets="_ComputeAppxPackagePayload">
     <ItemGroup>
       <PackagingOutputs Remove="@(PackagingOutputs)" Condition="'%(Filename)%(Extension)' == 'Microsoft.Windows.AI.MachineLearning.dll' and $([System.String]::Copy('%(FullPath)').Contains('microsoft.ai.foundry.local.runtime'))" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Linker .lib files, and a second copy of Foundry's runtime that the LogLens.AI.Windows reference brings in its own folder. -->
+  <Target Name="DropUnusedRuntimeFiles" BeforeTargets="_ComputeAppxPackagePayload">
+    <ItemGroup>
+      <PackagingOutputs Remove="@(PackagingOutputs)" Condition="'%(Extension)' == '.lib' or $([System.String]::Copy('%(PackagingOutputs.TargetPath)').StartsWith('LogLens.AI.Windows\'))" />
     </ItemGroup>
   </Target>
 
