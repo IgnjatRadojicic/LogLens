@@ -1,0 +1,6 @@
+2026-12-18 17:17:04.530 +01:00 [ERR] Adding a note to report 8008 failed
+System.NotSupportedException: Specified method is not supported.
+   at <>z__ReadOnlyArray`1.System.Collections.Generic.ICollection<T>.Add(T item)
+   at Shop.Reports.SalesReport.AddNote(String note) in /src/SampleGen/Accuracy/Shop/Reports.cs:line 39
+   at Shop.Reports.ReportEndpoints.<>c__DisplayClass2_0.<Map>b__27() in /src/SampleGen/Accuracy/Shop/Reports.cs:line 101
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

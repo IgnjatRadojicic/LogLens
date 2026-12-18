@@ -1,0 +1,5 @@
+2026-12-18 17:17:03.334 +01:00 [ERR] Import 4002, line 18 failed: MUG-1;12.50
+System.IndexOutOfRangeException: Index was outside the bounds of the array.
+   at Shop.Imports.CsvImporter.Row(String line) in /src/SampleGen/Accuracy/Shop/Imports.cs:line 22
+   at Shop.Imports.ImportEndpoints.<>c__DisplayClass2_0.<Map>b__21() in /src/SampleGen/Accuracy/Shop/Imports.cs:line 96
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

@@ -1,0 +1,5 @@
+2026-12-18 17:17:04.506 +01:00 [ERR] Quote 7012 failed
+System.InvalidOperationException: The carrier returned no rates.
+   at Shop.Integrations.ShippingService.Cheapest() in /src/SampleGen/Accuracy/Shop/Integrations.cs:line 55
+   at Shop.Integrations.IntegrationEndpoints.<>c.<Map>b__3_31() in /src/SampleGen/Accuracy/Shop/Integrations.cs:line 130
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

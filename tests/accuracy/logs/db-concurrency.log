@@ -1,0 +1,6 @@
+2026-12-18 17:13:28.845 +01:00 [ERR] Updating product MUG-1 failed
+Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException: The database operation was expected to affect 1 row(s), but actually affected 0 row(s); data may have been modified or deleted since entities were loaded.
+   at Shop.Inventory.StockDatabase.SaveChanges() in /src/SampleGen/Accuracy/Shop/Inventory.cs:line 17
+   at Shop.Inventory.StockRepository.Save(String sku) in /src/SampleGen/Accuracy/Shop/Inventory.cs:line 22
+   at Shop.Inventory.InventoryEndpoints.<>c.<Map>b__4_35() in /src/SampleGen/Accuracy/Shop/Inventory.cs:line 101
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

@@ -1,0 +1,9 @@
+2026-12-18 17:13:28.674 +01:00 fail: Shop.Orders.OrdersController[0]
+      PUT /orders/1042/lines/MUG-1 failed
+      System.ArgumentOutOfRangeException: quantity ('-3') must be a non-negative and non-zero value. (Parameter 'quantity')
+      Actual value was -3.
+         at System.ArgumentOutOfRangeException.ThrowNegativeOrZero[T](T value, String paramName)
+         at System.ArgumentOutOfRangeException.ThrowIfNegativeOrZero[T](T value, String paramName)
+         at Shop.Orders.OrderService.SetQuantity(String sku, Int32 quantity) in /src/SampleGen/Accuracy/Shop/Orders.cs:line 90
+         at Shop.Orders.OrderEndpoints.<>c__DisplayClass1_0.<Map>b__30() in /src/SampleGen/Accuracy/Shop/Orders.cs:line 169
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

@@ -1,0 +1,5 @@
+2026-12-18 17:17:04.527 +01:00 [ERR] Share of returns failed: 0 of 0
+System.DivideByZeroException: Attempted to divide by zero.
+   at Shop.Reports.SalesReport.Percent(Int32 part, Int32 total) in /src/SampleGen/Accuracy/Shop/Reports.cs:line 35
+   at Shop.Reports.ReportEndpoints.<>c__DisplayClass2_0.<Map>b__25() in /src/SampleGen/Accuracy/Shop/Reports.cs:line 97
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

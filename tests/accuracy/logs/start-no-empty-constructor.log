@@ -1,0 +1,9 @@
+2026-12-18 17:17:04.452 +01:00 [ERR] Creating the configured price list failed
+System.MissingMethodException: Cannot dynamically create an instance of type 'Shop.Startup.PriceList'. Reason: No parameterless constructor defined.
+   at System.RuntimeType.ActivatorCache..ctor(RuntimeType rt)
+   at System.RuntimeType.ActivatorCache.Create(RuntimeType type)
+   at System.RuntimeType.IGenericCacheEntry`1.CreateAndCache(RuntimeType type)
+   at System.RuntimeType.CreateInstanceDefaultCtor(Boolean publicOnly, Boolean wrapExceptions)
+   at Shop.Startup.Server.Create(String typeName) in /src/SampleGen/Accuracy/Shop/Startup.cs:line 72
+   at Shop.Startup.StartupTasks.<>c__DisplayClass4_0.<Map>b__39() in /src/SampleGen/Accuracy/Shop/Startup.cs:line 141
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

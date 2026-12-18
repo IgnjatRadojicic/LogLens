@@ -1,0 +1,9 @@
+2026-12-18 17:17:04.418 +01:00 info: Shop.Scheduling.JobRunner[0]
+      Previous run ended and disposed the shared worker, next is run 5017
+2026-12-18 17:17:04.418 +01:00 fail: Shop.Scheduling.JobRunner[0]
+      Run 5017 failed while starting
+      System.ObjectDisposedException: Cannot access a disposed object.
+      Object name: 'System.Threading.SemaphoreSlim'.
+         at System.Threading.SemaphoreSlim.WaitCore(Int64 millisecondsTimeout, CancellationToken cancellationToken)
+         at Shop.Scheduling.Worker.Enter() in /src/SampleGen/Accuracy/Shop/Scheduling.cs:line 82
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

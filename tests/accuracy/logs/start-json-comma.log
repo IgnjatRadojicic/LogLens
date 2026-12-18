@@ -1,0 +1,15 @@
+2026-12-18 17:17:04.442 +01:00 fail: Shop.Startup.Settings[0]
+      Reading appsettings.json failed
+      System.Text.Json.JsonReaderException: The JSON object contains a trailing comma at the end which is not supported in this mode. Change the reader options. LineNumber: 2 | BytePositionInLine: 0.
+         at System.Text.Json.ThrowHelper.ThrowJsonReaderException(Utf8JsonReader& json, ExceptionResource resource, Byte nextByte, ReadOnlySpan`1 bytes)
+         at System.Text.Json.Utf8JsonReader.ConsumeNextToken(Byte marker)
+         at System.Text.Json.Utf8JsonReader.ConsumeNextTokenOrRollback(Byte marker)
+         at System.Text.Json.Utf8JsonReader.ReadSingleSegment()
+         at System.Text.Json.Utf8JsonReader.Read()
+         at System.Text.Json.JsonDocument.Parse(ReadOnlySpan`1 utf8JsonSpan, JsonReaderOptions readerOptions, MetadataDb& database, StackRowStack& stack)
+         at System.Text.Json.JsonDocument.Parse(ReadOnlyMemory`1 utf8Json, JsonReaderOptions readerOptions, Byte[] extraRentedArrayPoolBytes, PooledByteBufferWriter extraPooledByteBufferWriter, Boolean allowDuplicateProperties)
+         at System.Text.Json.JsonDocument.Parse(ReadOnlyMemory`1 json, JsonDocumentOptions options)
+         at System.Text.Json.JsonDocument.Parse(String json, JsonDocumentOptions options)
+         at Shop.Startup.Settings.Read(String json) in /src/SampleGen/Accuracy/Shop/Startup.cs:line 55
+         at Shop.Startup.StartupTasks.<>c.<Map>b__4_32() in /src/SampleGen/Accuracy/Shop/Startup.cs:line 127
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

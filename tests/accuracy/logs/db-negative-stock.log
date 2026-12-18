@@ -1,0 +1,16 @@
+2026-12-18 17:13:28.829 +01:00 info: Shop.Inventory.StockController[0]
+      Reservation 5501: product BAG-3 has 2 in stock
+2026-12-18 17:13:28.829 +01:00 fail: Shop.Inventory.StockController[0]
+      Reservation 5501 for 5 of BAG-3 failed
+      Microsoft.EntityFrameworkCore.DbUpdateException: An error occurred while saving the entity changes. See the inner exception for details.
+       ---> Npgsql.PostgresException (0x80004005): 23514: new row for relation "stock" violates check constraint "CK_stock_not_negative"
+        Exception data:
+          Severity: ERROR
+          SqlState: 23514
+          MessageText: new row for relation "stock" violates check constraint "CK_stock_not_negative"
+          ConstraintName: CK_stock_not_negative
+         --- End of inner exception stack trace ---
+         at Shop.Inventory.StockDatabase.SaveChanges() in /src/SampleGen/Accuracy/Shop/Inventory.cs:line 17
+         at Shop.Inventory.StockRepository.Reserve(String sku, Int32 quantity) in /src/SampleGen/Accuracy/Shop/Inventory.cs:line 26
+         at Shop.Inventory.InventoryEndpoints.<>c.<Map>b__4_24() in /src/SampleGen/Accuracy/Shop/Inventory.cs:line 61
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

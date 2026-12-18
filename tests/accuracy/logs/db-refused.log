@@ -1,0 +1,8 @@
+2026-12-18 17:13:28.837 +01:00 fail: Shop.Inventory.StockController[0]
+      GET /stock failed
+      Npgsql.NpgsqlException (0x80004005): Failed to connect to 10.0.4.12:5432
+       ---> System.Net.Sockets.SocketException (10061): No connection could be made because the target machine actively refused it.
+         at Shop.Inventory.StockDatabase.Execute(String sql) in /src/SampleGen/Accuracy/Shop/Inventory.cs:line 14
+         at Shop.Inventory.StockRepository.Load() in /src/SampleGen/Accuracy/Shop/Inventory.cs:line 30
+         at Shop.Inventory.InventoryEndpoints.<>c.<Map>b__4_30() in /src/SampleGen/Accuracy/Shop/Inventory.cs:line 79
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

@@ -1,0 +1,8 @@
+2026-12-18 17:13:28.648 +01:00 [INF] Order 1044 loaded with 0 lines
+2026-12-18 17:13:28.656 +01:00 [ERR] GET /orders/1044/average failed
+System.DivideByZeroException: Attempted to divide by zero.
+   at System.Decimal.DecCalc.VarDecDiv(DecCalc& d1, DecCalc& d2)
+   at System.Decimal.op_Division(Decimal d1, Decimal d2)
+   at Shop.Orders.OrderTotals.AveragePrice(Order order) in /src/SampleGen/Accuracy/Shop/Orders.cs:line 30
+   at Shop.Orders.OrderEndpoints.<>c__DisplayClass1_0.<Map>b__21() in /src/SampleGen/Accuracy/Shop/Orders.cs:line 136
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

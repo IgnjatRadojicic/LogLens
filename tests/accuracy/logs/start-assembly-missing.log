@@ -1,0 +1,8 @@
+2026-12-18 17:17:04.449 +01:00 [ERR] Loading the plugins failed
+System.IO.FileNotFoundException: Could not load file or assembly 'Shop.Plugins.Loyalty, Version=2.1.0.0, Culture=neutral, PublicKeyToken=null'. The system cannot find the file specified.
+File name: 'Shop.Plugins.Loyalty, Version=2.1.0.0, Culture=neutral, PublicKeyToken=null'
+   at System.Reflection.RuntimeAssembly.InternalLoad(AssemblyName assemblyName, StackCrawlMark& stackMark, AssemblyLoadContext assemblyLoadContext, RuntimeAssembly requestingAssembly, Boolean throwOnFileNotFound)
+   at System.Reflection.Assembly.Load(String assemblyString)
+   at Shop.Startup.Server.LoadPlugin(String name) in /src/SampleGen/Accuracy/Shop/Startup.cs:line 70
+   at Shop.Startup.StartupTasks.<>c__DisplayClass4_0.<Map>b__37() in /src/SampleGen/Accuracy/Shop/Startup.cs:line 137
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

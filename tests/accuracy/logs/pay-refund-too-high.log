@@ -1,0 +1,6 @@
+2026-12-18 17:13:28.772 +01:00 warn: Shop.Payments.PaymentsController[0]
+      Refund for order 2013 refused
+      System.InvalidOperationException: Refund of 80.00 exceeds the captured amount 59.00 for order 2013.
+         at Shop.Payments.PaymentService.Refund(Int32 orderId, Decimal paid, Decimal amount) in /src/SampleGen/Accuracy/Shop/Payments.cs:line 39
+         at Shop.Payments.PaymentEndpoints.<>c.<Map>b__3_21() in /src/SampleGen/Accuracy/Shop/Payments.cs:line 118
+         at Shop.Hosting.RequestPipeline.Optional(ISampleLog log, String logger, String template, Action step, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 23

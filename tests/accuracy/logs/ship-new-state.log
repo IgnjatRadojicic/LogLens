@@ -1,0 +1,21 @@
+2026-12-18 17:17:04.482 +01:00 info: Shop.Integrations.ShippingService[0]
+      Parcel 7003: carrier state ReturnedToSender
+2026-12-18 17:17:04.484 +01:00 fail: Shop.Integrations.ShippingService[0]
+      Tracking parcel 7003 failed
+      System.Text.Json.JsonException: The JSON value could not be converted to Shop.Integrations.ParcelState. Path: $.state | LineNumber: 0 | BytePositionInLine: 44.
+         at System.Text.Json.ThrowHelper.ThrowJsonException(String message)
+         at System.Text.Json.Serialization.Converters.EnumConverter`1.Read(Utf8JsonReader& reader, Type typeToConvert, JsonSerializerOptions options)
+         at System.Text.Json.Serialization.JsonConverter`1.TryRead(Utf8JsonReader& reader, Type typeToConvert, JsonSerializerOptions options, ReadStack& state, T& value, Boolean& isPopulatedValue)
+         at System.Text.Json.Serialization.Converters.SmallObjectWithParameterizedConstructorConverter`5.TryRead[TArg](ReadStack& state, Utf8JsonReader& reader, JsonParameterInfo jsonParameterInfo, TArg& arg)
+         at System.Text.Json.Serialization.Converters.SmallObjectWithParameterizedConstructorConverter`5.ReadAndCacheConstructorArgument(ReadStack& state, Utf8JsonReader& reader, JsonParameterInfo jsonParameterInfo)
+         at System.Text.Json.Serialization.Converters.ObjectWithParameterizedConstructorConverter`1.OnTryRead(Utf8JsonReader& reader, Type typeToConvert, JsonSerializerOptions options, ReadStack& state, T& value)
+         at System.Text.Json.Serialization.JsonConverter`1.TryRead(Utf8JsonReader& reader, Type typeToConvert, JsonSerializerOptions options, ReadStack& state, T& value, Boolean& isPopulatedValue)
+         at System.Text.Json.Serialization.JsonConverter`1.ReadCore(Utf8JsonReader& reader, T& value, JsonSerializerOptions options, ReadStack& state)
+         at System.Text.Json.Serialization.Metadata.JsonTypeInfo`1.Deserialize(Utf8JsonReader& reader, ReadStack& state)
+         at System.Text.Json.JsonSerializer.ReadFromSpan[TValue](ReadOnlySpan`1 utf8Json, JsonTypeInfo`1 jsonTypeInfo, Nullable`1 actualByteCount)
+         at System.Text.Json.JsonSerializer.ReadFromSpan[TValue](ReadOnlySpan`1 json, JsonTypeInfo`1 jsonTypeInfo)
+         at System.Text.Json.JsonSerializer.Deserialize[TValue](String json, JsonSerializerOptions options)
+         at Shop.Integrations.CarrierClient.Get[T](String path) in /src/SampleGen/Accuracy/Shop/Integrations.cs:line 39
+         at Shop.Integrations.ShippingService.Parcel(String parcel) in /src/SampleGen/Accuracy/Shop/Integrations.cs:line 49
+         at Shop.Integrations.IntegrationEndpoints.<>c.<Map>b__3_22() in /src/SampleGen/Accuracy/Shop/Integrations.cs:line 104
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

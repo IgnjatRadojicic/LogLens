@@ -1,0 +1,6 @@
+2026-12-18 17:17:04.529 +01:00 fail: Shop.Reports.ReportsController[0]
+      Exporting report 8007 failed
+      System.InvalidCastException: Unable to cast object of type 'System.Int32' to type 'System.String'.
+         at Shop.Reports.SalesReport.Cell(Object value) in /src/SampleGen/Accuracy/Shop/Reports.cs:line 37
+         at Shop.Reports.ReportEndpoints.<>c__DisplayClass2_0.<Map>b__26() in /src/SampleGen/Accuracy/Shop/Reports.cs:line 99
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

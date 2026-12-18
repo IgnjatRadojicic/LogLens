@@ -1,0 +1,2 @@
+2026-12-18 17:13:28.817 +01:00 [INF] Wrong password for ana@example.com, attempt 5 of 5
+2026-12-18 17:13:28.818 +01:00 [WRN] Login for ana@example.com refused: account locked for 15 minutes

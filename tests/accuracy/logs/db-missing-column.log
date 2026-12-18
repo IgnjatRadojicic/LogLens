@@ -1,0 +1,13 @@
+2026-12-18 17:13:28.831 +01:00 info: Shop.Inventory.StockController[0]
+      Server 4102 started with pending migrations: 20261210_AddShelf
+2026-12-18 17:13:28.832 +01:00 fail: Shop.Inventory.StockController[0]
+      GET /stock failed on server 4102
+      Npgsql.PostgresException (0x80004005): 42703: column "shelf" does not exist
+         at Shop.Inventory.StockDatabase.Execute(String sql) in /src/SampleGen/Accuracy/Shop/Inventory.cs:line 14
+         at Shop.Inventory.StockRepository.Load() in /src/SampleGen/Accuracy/Shop/Inventory.cs:line 30
+         at Shop.Inventory.InventoryEndpoints.<>c.<Map>b__4_26() in /src/SampleGen/Accuracy/Shop/Inventory.cs:line 69
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10
+        Exception data:
+          Severity: ERROR
+          SqlState: 42703
+          MessageText: column "shelf" does not exist

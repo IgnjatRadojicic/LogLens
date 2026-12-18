@@ -1,0 +1,7 @@
+2026-12-18 17:17:03.230 +01:00 fail: Shop.Messaging.OrderConsumer[0]
+      Message 3009 failed
+      System.Collections.Generic.KeyNotFoundException: The given key 'OrderPlacedV2' was not present in the dictionary.
+         at System.Collections.Generic.Dictionary`2.get_Item(TKey key)
+         at Shop.Messaging.MessageReader.Read(String type, String body) in /src/SampleGen/Accuracy/Shop/Messaging.cs:line 49
+         at Shop.Messaging.MessagingEndpoints.<>c__DisplayClass4_0.<Map>b__23() in /src/SampleGen/Accuracy/Shop/Messaging.cs:line 124
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

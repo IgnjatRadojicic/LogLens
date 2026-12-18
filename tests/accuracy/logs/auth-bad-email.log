@@ -1,0 +1,5 @@
+2026-12-18 17:13:28.812 +01:00 [WRN] Registration refused
+System.ArgumentException: 'ana.example.com' is not an email address. (Parameter 'email')
+   at Shop.Identity.Registration.Validate(String email, String password, DateOnly birthday, DateOnly today) in /src/SampleGen/Accuracy/Shop/Identity.cs:line 79
+   at Shop.Identity.IdentityEndpoints.<>c__DisplayClass4_0.<Map>b__35() in /src/SampleGen/Accuracy/Shop/Identity.cs:line 166
+   at Shop.Hosting.RequestPipeline.Optional(ISampleLog log, String logger, String template, Action step, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 23

@@ -1,0 +1,13 @@
+2026-12-18 17:13:28.824 +01:00 [ERR] Deleting product 31 failed
+Microsoft.EntityFrameworkCore.DbUpdateException: An error occurred while saving the entity changes. See the inner exception for details.
+ ---> Npgsql.PostgresException (0x80004005): 23503: update or delete on table "products" violates foreign key constraint "FK_order_lines_products" on table "order_lines"
+  Exception data:
+    Severity: ERROR
+    SqlState: 23503
+    MessageText: update or delete on table "products" violates foreign key constraint "FK_order_lines_products" on table "order_lines"
+    ConstraintName: FK_order_lines_products
+   --- End of inner exception stack trace ---
+   at Shop.Inventory.StockDatabase.SaveChanges() in /src/SampleGen/Accuracy/Shop/Inventory.cs:line 17
+   at Shop.Inventory.StockRepository.Remove(Int32 productId) in /src/SampleGen/Accuracy/Shop/Inventory.cs:line 24
+   at Shop.Inventory.InventoryEndpoints.<>c.<Map>b__4_21() in /src/SampleGen/Accuracy/Shop/Inventory.cs:line 49
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

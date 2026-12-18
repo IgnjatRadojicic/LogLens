@@ -1,0 +1,6 @@
+2026-12-18 17:13:28.797 +01:00 [ERR] Reading the bearer token failed
+System.Collections.Generic.KeyNotFoundException: The given key 'sub' was not present in the dictionary.
+   at System.Text.Json.JsonElement.GetProperty(String propertyName)
+   at Shop.Identity.TokenReader.Subject(String token) in /src/SampleGen/Accuracy/Shop/Identity.cs:line 41
+   at Shop.Identity.IdentityEndpoints.<>c.<Map>b__4_27() in /src/SampleGen/Accuracy/Shop/Identity.cs:line 141
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

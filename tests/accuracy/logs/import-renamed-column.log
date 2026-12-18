@@ -1,0 +1,6 @@
+2026-12-18 17:17:03.338 +01:00 fail: Shop.Imports.PriceImport[0]
+      Import 4005 failed
+      System.IO.InvalidDataException: Column 'price' not found. Columns in the file: sku;unit_price;stock
+         at Shop.Imports.CsvImporter.Column(String header, String name) in /src/SampleGen/Accuracy/Shop/Imports.cs:line 28
+         at Shop.Imports.ImportEndpoints.<>c__DisplayClass2_0.<Map>b__24() in /src/SampleGen/Accuracy/Shop/Imports.cs:line 102
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

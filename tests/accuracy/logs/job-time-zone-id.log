@@ -1,0 +1,7 @@
+2026-12-18 17:17:03.385 +01:00 fail: Shop.Scheduling.JobRunner[0]
+      Planning run 5003 failed
+      System.TimeZoneNotFoundException: The time zone ID 'Europe/Belgrad' was not found on the local computer.
+         at System.TimeZoneInfo.FindSystemTimeZoneById(String id)
+         at Shop.Scheduling.Calendar.Zone(String id) in /src/SampleGen/Accuracy/Shop/Scheduling.cs:line 24
+         at Shop.Scheduling.SchedulingEndpoints.<>c__DisplayClass1_0.<Map>b__22() in /src/SampleGen/Accuracy/Shop/Scheduling.cs:line 113
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

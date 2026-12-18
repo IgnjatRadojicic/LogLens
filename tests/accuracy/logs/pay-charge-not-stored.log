@@ -1,0 +1,7 @@
+2026-12-18 17:13:28.773 +01:00 [INF] Refund requested for order 2014
+2026-12-18 17:13:28.773 +01:00 [ERR] Refund for order 2014 failed
+System.Collections.Generic.KeyNotFoundException: The given key '2014' was not present in the dictionary.
+   at System.Collections.Generic.Dictionary`2.get_Item(TKey key)
+   at Shop.Payments.PaymentService.ChargeOf(Int32 orderId) in /src/SampleGen/Accuracy/Shop/Payments.cs:line 43
+   at Shop.Payments.PaymentEndpoints.<>c.<Map>b__3_22() in /src/SampleGen/Accuracy/Shop/Payments.cs:line 123
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

@@ -1,0 +1,6 @@
+2026-12-18 17:17:04.446 +01:00 fail: Shop.Startup.Settings[0]
+      Application startup failed
+      System.InvalidOperationException: The setting 'Pool:Size' must be between 1 and 200, but it is 500.
+         at Shop.Startup.Settings.CheckRange(String name, Int32 min, Int32 max) in /src/SampleGen/Accuracy/Shop/Startup.cs:line 61
+         at Shop.Startup.StartupTasks.<>c.<Map>b__4_34() in /src/SampleGen/Accuracy/Shop/Startup.cs:line 131
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

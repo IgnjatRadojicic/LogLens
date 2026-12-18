@@ -1,0 +1,5 @@
+2026-12-18 17:13:28.815 +01:00 [WRN] Registration refused for y@example.com
+System.InvalidOperationException: Customers must be at least 18 years old.
+   at Shop.Identity.Registration.Validate(String email, String password, DateOnly birthday, DateOnly today) in /src/SampleGen/Accuracy/Shop/Identity.cs:line 89
+   at Shop.Identity.IdentityEndpoints.<>c__DisplayClass4_0.<Map>b__37() in /src/SampleGen/Accuracy/Shop/Identity.cs:line 170
+   at Shop.Hosting.RequestPipeline.Optional(ISampleLog log, String logger, String template, Action step, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 23

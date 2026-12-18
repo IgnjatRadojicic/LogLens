@@ -1,0 +1,10 @@
+2026-12-18 17:17:04.519 +01:00 info: Shop.Reports.ReportsController[0]
+      Report 8001: sales 420, month before 0
+2026-12-18 17:17:04.519 +01:00 fail: Shop.Reports.ReportsController[0]
+      Report 8001 failed
+      System.DivideByZeroException: Attempted to divide by zero.
+         at System.Decimal.DecCalc.VarDecDiv(DecCalc& d1, DecCalc& d2)
+         at System.Decimal.op_Division(Decimal d1, Decimal d2)
+         at Shop.Reports.SalesReport.Growth(Decimal now, Decimal before) in /src/SampleGen/Accuracy/Shop/Reports.cs:line 25
+         at Shop.Reports.ReportEndpoints.<>c__DisplayClass2_0.<Map>b__20() in /src/SampleGen/Accuracy/Shop/Reports.cs:line 86
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

@@ -1,0 +1,6 @@
+2026-12-18 17:13:28.676 +01:00 [ERR] GET /orders?page=5&size=20 failed
+System.ArgumentException: Offset and length were out of bounds for the array or count is greater than the number of elements from index to the end of the source collection.
+   at System.Collections.Generic.List`1.GetRange(Int32 index, Int32 count)
+   at Shop.Orders.OrderService.Page(Int32 page, Int32 size) in /src/SampleGen/Accuracy/Shop/Orders.cs:line 94
+   at Shop.Orders.OrderEndpoints.<>c__DisplayClass1_0.<Map>b__31() in /src/SampleGen/Accuracy/Shop/Orders.cs:line 172
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

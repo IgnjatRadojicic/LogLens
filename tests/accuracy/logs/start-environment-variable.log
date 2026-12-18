@@ -1,0 +1,5 @@
+2026-12-18 17:17:04.439 +01:00 [ERR] Application startup failed
+System.NullReferenceException: Object reference not set to an instance of an object.
+   at Shop.Startup.Settings.FromEnvironment(String name) in /src/SampleGen/Accuracy/Shop/Startup.cs:line 53
+   at Shop.Startup.StartupTasks.<>c__DisplayClass4_0.<Map>b__31() in /src/SampleGen/Accuracy/Shop/Startup.cs:line 125
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

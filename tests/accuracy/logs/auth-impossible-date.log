@@ -1,0 +1,7 @@
+2026-12-18 17:13:28.816 +01:00 fail: Shop.Identity.AuthController[0]
+      POST /profile failed
+      System.ArgumentOutOfRangeException: Year, Month, and Day parameters describe an un-representable DateTime.
+         at System.DateOnly..ctor(Int32 year, Int32 month, Int32 day)
+         at Shop.Identity.Registration.Birthday(Int32 year, Int32 month, Int32 day) in /src/SampleGen/Accuracy/Shop/Identity.cs:line 93
+         at Shop.Identity.IdentityEndpoints.<>c__DisplayClass4_0.<Map>b__38() in /src/SampleGen/Accuracy/Shop/Identity.cs:line 172
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

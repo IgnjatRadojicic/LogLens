@@ -1,0 +1,2 @@
+2026-12-18 17:17:03.328 +01:00 [INF] Message 3018: attempt 5 of 5 failed, customer 8812 does not exist
+2026-12-18 17:17:03.328 +01:00 [WRN] Message 3018 moved to the dead-letter queue

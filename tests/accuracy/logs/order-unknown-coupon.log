@@ -1,0 +1,8 @@
+2026-12-18 17:13:28.600 +01:00 info: Shop.Orders.OrdersController[0]
+      Applying coupon SUMMER25 to order 1042
+2026-12-18 17:13:28.630 +01:00 fail: Shop.Orders.OrdersController[0]
+      POST /orders/1042/coupon failed
+      System.NullReferenceException: Object reference not set to an instance of an object.
+         at Shop.Orders.CouponService.Discount(String code, Decimal total) in /src/SampleGen/Accuracy/Shop/Orders.cs:line 25
+         at Shop.Orders.OrderEndpoints.<>c.<Map>b__1_20() in /src/SampleGen/Accuracy/Shop/Orders.cs:line 129
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

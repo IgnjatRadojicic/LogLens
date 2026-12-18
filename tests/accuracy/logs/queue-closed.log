@@ -1,0 +1,6 @@
+2026-12-18 17:17:03.322 +01:00 [INF] Shutting down: outbox closed, message 3014 still to be sent
+2026-12-18 17:17:03.323 +01:00 [ERR] Publishing message 3014 failed
+System.Threading.Channels.ChannelClosedException: The channel has been closed.
+   at Shop.Messaging.Outbox.PublishAsync(String message) in /src/SampleGen/Accuracy/Shop/Messaging.cs:line 69
+   at Shop.Messaging.MessagingEndpoints.<>c__DisplayClass4_2.<Map>b__28() in /src/SampleGen/Accuracy/Shop/Messaging.cs:line 149
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

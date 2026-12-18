@@ -1,0 +1,7 @@
+2026-12-18 17:17:04.480 +01:00 [INF] Parcel 7002: the carrier has not weighed it yet
+2026-12-18 17:17:04.481 +01:00 [ERR] Reading the weight of parcel 7002 failed
+System.InvalidOperationException: Nullable object must have a value.
+   at System.Nullable`1.get_Value()
+   at Shop.Integrations.ShippingService.Weight(String parcel) in /src/SampleGen/Accuracy/Shop/Integrations.cs:line 47
+   at Shop.Integrations.IntegrationEndpoints.<>c.<Map>b__3_21() in /src/SampleGen/Accuracy/Shop/Integrations.cs:line 98
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

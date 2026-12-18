@@ -1,0 +1,9 @@
+2026-12-18 17:17:03.222 +01:00 info: Shop.Messaging.Mailer[0]
+      Newsletter 3005: 0 subscribers
+2026-12-18 17:17:03.223 +01:00 fail: Shop.Messaging.Mailer[0]
+      Newsletter 3005 failed
+      System.InvalidOperationException: A recipient must be specified.
+         at Shop.Messaging.MailServer.Deliver(MailMessage mail) in /src/SampleGen/Accuracy/Shop/Messaging.cs:line 17
+         at Shop.Messaging.Mailer.SendToAll(String to) in /src/SampleGen/Accuracy/Shop/Messaging.cs:line 38
+         at Shop.Messaging.MessagingEndpoints.<>c__DisplayClass4_0.<Map>b__20() in /src/SampleGen/Accuracy/Shop/Messaging.cs:line 115
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

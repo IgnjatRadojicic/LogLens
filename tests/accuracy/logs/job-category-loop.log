@@ -1,0 +1,17 @@
+2026-12-18 17:17:04.416 +01:00 fail: Shop.Scheduling.JobRunner[0]
+      Building the category tree in run 5015 failed
+      System.InvalidOperationException: Category tree deeper than 300 levels at category 72.
+         at Shop.Scheduling.JobRunner.Tree(Int32 depth) in /src/SampleGen/Accuracy/Shop/Scheduling.cs:line 75
+         at Shop.Scheduling.JobRunner.Tree(Int32 depth) in /src/SampleGen/Accuracy/Shop/Scheduling.cs:line 75
+         at Shop.Scheduling.JobRunner.Tree(Int32 depth) in /src/SampleGen/Accuracy/Shop/Scheduling.cs:line 75
+         at Shop.Scheduling.JobRunner.Tree(Int32 depth) in /src/SampleGen/Accuracy/Shop/Scheduling.cs:line 75
+         at Shop.Scheduling.JobRunner.Tree(Int32 depth) in /src/SampleGen/Accuracy/Shop/Scheduling.cs:line 75
+         at Shop.Scheduling.JobRunner.Tree(Int32 depth) in /src/SampleGen/Accuracy/Shop/Scheduling.cs:line 75
+         at Shop.Scheduling.JobRunner.Tree(Int32 depth) in /src/SampleGen/Accuracy/Shop/Scheduling.cs:line 75
+         at Shop.Scheduling.JobRunner.Tree(Int32 depth) in /src/SampleGen/Accuracy/Shop/Scheduling.cs:line 75
+         at Shop.Scheduling.JobRunner.Tree(Int32 depth) in /src/SampleGen/Accuracy/Shop/Scheduling.cs:line 75
+         at Shop.Scheduling.JobRunner.Tree(Int32 depth) in /src/SampleGen/Accuracy/Shop/Scheduling.cs:line 75
+         at Shop.Scheduling.JobRunner.Tree(Int32 depth) in /src/SampleGen/Accuracy/Shop/Scheduling.cs:line 75
+         at Shop.Scheduling.JobRunner.Tree(Int32 depth) in /src/SampleGen/Accuracy/Shop/Scheduling.cs:line 75
+         at Shop.Scheduling.SchedulingEndpoints.<>c__DisplayClass1_0.<Map>b__36() in /src/SampleGen/Accuracy/Shop/Scheduling.cs:line 155
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

@@ -1,0 +1,1002 @@
+[
+  {
+    "id": "order-unknown-coupon",
+    "phi": "wrong",
+    "claude": "right"
+  },
+  {
+    "id": "order-empty-average",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "order-empty-highest",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "order-duplicate-id",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "order-missing-id",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "order-cancel-shipped",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "order-receipt-unpaid",
+    "phi": "wrong",
+    "claude": "right"
+  },
+  {
+    "id": "order-null-currency",
+    "phi": "wrong",
+    "claude": "right"
+  },
+  {
+    "id": "order-duplicate-sku",
+    "phi": "wrong",
+    "claude": "right"
+  },
+  {
+    "id": "order-remove-while-looping",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "order-negative-quantity",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "order-page-too-far",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "order-number-prefix",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "order-number-short",
+    "phi": "wrong",
+    "claude": "right"
+  },
+  {
+    "id": "order-loyalty-overflow",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "order-transition-skipped",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "order-unknown-status",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "order-minimum-not-reached",
+    "phi": "wrong",
+    "claude": "right"
+  },
+  {
+    "id": "order-stock-reserved-late",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "order-total-mismatch",
+    "phi": "wrong",
+    "claude": "right"
+  },
+  {
+    "id": "pay-connection-refused",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "pay-unknown-host",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "pay-unauthorized",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "pay-rate-limited",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "pay-provider-500",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "pay-timeout",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "pay-certificate-expired",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "pay-html-instead-of-json",
+    "phi": "wrong",
+    "claude": "right"
+  },
+  {
+    "id": "pay-amount-as-text",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "pay-empty-reply",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "pay-no-charge-id",
+    "phi": "wrong",
+    "claude": "right"
+  },
+  {
+    "id": "pay-charged-twice",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "pay-refund-too-high",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "pay-charge-not-stored",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "pay-unknown-method",
+    "phi": "wrong",
+    "claude": "right"
+  },
+  {
+    "id": "pay-mask-short-card",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "pay-bad-reference",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "pay-circuit-open",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "pay-card-declined",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "pay-webhook-late",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "auth-unknown-user",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "auth-email-case",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "auth-no-password",
+    "phi": "wrong",
+    "claude": "right"
+  },
+  {
+    "id": "auth-bad-hash",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "auth-hash-old-format",
+    "phi": "wrong",
+    "claude": "right"
+  },
+  {
+    "id": "auth-case-duplicates",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "auth-token-malformed",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "auth-token-no-subject",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "auth-token-expired",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "auth-cookie-key-changed",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "auth-key-wrong-size",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "auth-cookie-truncated",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "auth-missing-claim",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "auth-claim-not-number",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "auth-role-missing",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "auth-bad-email",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "auth-short-password",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "auth-too-young",
+    "phi": "wrong",
+    "claude": "right"
+  },
+  {
+    "id": "auth-impossible-date",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "auth-lockout",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "db-duplicate-sku",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "db-foreign-key-delete",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "db-foreign-key-insert",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "db-not-null",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "db-negative-stock",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "db-text-too-long",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "db-missing-column",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "db-missing-table",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "db-sql-quote",
+    "phi": "wrong",
+    "claude": "right"
+  },
+  {
+    "id": "db-wrong-password",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "db-refused",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "db-pool-exhausted",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "db-too-many-clients",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "db-deadlock",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "db-statement-timeout",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "db-concurrency",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "db-utc-kind",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "db-disk-full",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "db-low-stock",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "db-slow-query",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "mail-refused",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "mail-login-required",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "mail-mailbox-unknown",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "mail-bad-address",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "mail-no-recipient",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "mail-quota",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "mail-template-missing",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "mail-template-values",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "queue-unknown-type",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "queue-bad-date",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "queue-cut-off",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "queue-null-field",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "queue-full",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "queue-closed",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "queue-empty",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "queue-too-large",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "queue-access-refused",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "queue-dead-letter",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "queue-duplicate-ignored",
+    "phi": "wrong",
+    "claude": "right"
+  },
+  {
+    "id": "queue-lag",
+    "phi": "wrong",
+    "claude": "right"
+  },
+  {
+    "id": "import-decimal-comma",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "import-missing-field",
+    "phi": "wrong",
+    "claude": "right"
+  },
+  {
+    "id": "import-wrong-separator",
+    "phi": "wrong",
+    "claude": "right"
+  },
+  {
+    "id": "import-empty-stock",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "import-renamed-column",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "import-date-format",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "import-bool-yes",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "import-duplicate-sku",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "import-discount-range",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "file-not-found",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "file-not-a-zip",
+    "phi": "wrong",
+    "claude": "right"
+  },
+  {
+    "id": "file-not-gzip",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "file-xml-ampersand",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "file-xml-namespace",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "file-wrong-encoding",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "file-enum-language",
+    "phi": "wrong",
+    "claude": "right"
+  },
+  {
+    "id": "file-path-escape",
+    "phi": "wrong",
+    "claude": "right"
+  },
+  {
+    "id": "file-stream-closed",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "feed-quantity-text",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "import-rows-skipped",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "job-unknown-name",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "job-lock-held",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "job-time-zone-id",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "job-dst-gap",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "job-leap-day",
+    "phi": "wrong",
+    "claude": "right"
+  },
+  {
+    "id": "job-month-end",
+    "phi": "wrong",
+    "claude": "right"
+  },
+  {
+    "id": "job-negative-delay",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "job-interval-format",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "job-interval-days",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "job-cron-seconds",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "job-one-of-many",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "job-time-limit",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "job-shutdown",
+    "phi": "wrong",
+    "claude": "right"
+  },
+  {
+    "id": "job-batch-size-zero",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "job-category-loop",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "job-release-twice",
+    "phi": "wrong",
+    "claude": "right"
+  },
+  {
+    "id": "job-disposed-worker",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "job-overlap-skipped",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "job-late-start",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "job-retry-succeeded",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "start-service-not-registered",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "start-nested-dependency",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "start-scoped-in-singleton",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "start-circular",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "start-setting-missing",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "start-number-with-unit",
+    "phi": "wrong",
+    "claude": "right"
+  },
+  {
+    "id": "start-address-without-scheme",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "start-environment-variable",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "start-json-comma",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "start-json-backslash",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "start-out-of-range",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "start-port-in-use",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "start-port-denied",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "start-assembly-missing",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "start-type-renamed",
+    "phi": "wrong",
+    "claude": "right"
+  },
+  {
+    "id": "start-no-empty-constructor",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "start-unknown-flag",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "start-development-mode",
+    "phi": "wrong",
+    "claude": "right"
+  },
+  {
+    "id": "start-default-used",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "start-certificate-soon",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "ship-no-address",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "ship-no-weight",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "ship-new-state",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "ship-object-not-list",
+    "phi": "wrong",
+    "claude": "right"
+  },
+  {
+    "id": "ship-parcel-unknown",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "ship-bad-postcode",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "ship-forbidden",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "ship-maintenance",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "ship-old-version",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "ship-two-rates",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "ship-country-not-served",
+    "phi": "wrong",
+    "claude": "right"
+  },
+  {
+    "id": "ship-no-rates",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "hook-wrong-secret",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "hook-too-old",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "net-reset",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "net-no-route",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "net-name-mismatch",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "net-proxy-login",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "ship-fallback-carrier",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "ship-address-corrected",
+    "phi": "wrong",
+    "claude": "right"
+  },
+  {
+    "id": "report-growth-zero",
+    "phi": "wrong",
+    "claude": "right"
+  },
+  {
+    "id": "report-empty-average",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "report-empty-year",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "report-rank-from-one",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "report-region-case",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "report-percent-of-nothing",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "report-cell-number",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "report-read-only",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "report-unknown-culture",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "report-short-name",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "report-negative-bar",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "report-json-cycle",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "report-bucket-count",
+    "phi": "wrong",
+    "claude": "right"
+  },
+  {
+    "id": "cache-wrong-type",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "cache-key-missing",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "cache-lazy-failed",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "cache-redis-down",
+    "phi": "partly",
+    "claude": "right"
+  },
+  {
+    "id": "cache-redis-memory",
+    "phi": "right",
+    "claude": "right"
+  },
+  {
+    "id": "cache-miss-storm",
+    "phi": "wrong",
+    "claude": "right"
+  },
+  {
+    "id": "report-too-many-rows",
+    "phi": "partly",
+    "claude": "right"
+  }
+]

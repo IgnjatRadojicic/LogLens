@@ -1,0 +1,9 @@
+2026-12-18 17:17:03.364 +01:00 [ERR] Reading the delivery day of supplier 4016 failed
+System.ArgumentException: Requested value 'Montag' was not found.
+   at System.Enum.TryParseByName[TStorage](RuntimeType enumType, ReadOnlySpan`1 value, Boolean ignoreCase, Boolean throwOnFailure, TStorage& result)
+   at System.Enum.TryParseByValueOrName[TUnderlying,TStorage](RuntimeType enumType, ReadOnlySpan`1 value, Boolean ignoreCase, Boolean throwOnFailure, TUnderlying& result)
+   at System.Enum.Parse[TEnum](String value, Boolean ignoreCase)
+   at System.Enum.Parse[TEnum](String value)
+   at Shop.Imports.SupplierFiles.Day(String text) in /src/SampleGen/Accuracy/Shop/Imports.cs:line 60
+   at Shop.Imports.ImportEndpoints.<>c__DisplayClass2_0.<Map>b__35() in /src/SampleGen/Accuracy/Shop/Imports.cs:line 136
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

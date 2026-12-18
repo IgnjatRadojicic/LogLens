@@ -1,0 +1,10 @@
+2026-12-18 17:13:28.805 +01:00 info: Shop.Identity.AuthController[0]
+      Server 7302: login cookie key loaded, 10 bytes
+2026-12-18 17:13:28.806 +01:00 fail: Shop.Identity.AuthController[0]
+      Reading the login cookie failed on server 7302
+      System.Security.Cryptography.CryptographicException: Specified key is not a valid size for this algorithm.
+         at System.Security.Cryptography.SymmetricAlgorithm.SetKey(ReadOnlySpan`1 key)
+         at System.Security.Cryptography.AesImplementation.set_Key(Byte[] value)
+         at Shop.Identity.TokenReader.Decrypt(Byte[] cookie) in /src/SampleGen/Accuracy/Shop/Identity.cs:line 55
+         at Shop.Identity.IdentityEndpoints.<>c.<Map>b__4_30() in /src/SampleGen/Accuracy/Shop/Identity.cs:line 155
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

@@ -1,0 +1,2 @@
+2026-12-18 17:13:28.848 +01:00 warn: Shop.Inventory.StockController[0]
+      Stock of PEN-2 is 3, below the reorder level 10

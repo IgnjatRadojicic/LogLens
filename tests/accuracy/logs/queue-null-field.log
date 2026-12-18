@@ -1,0 +1,5 @@
+2026-12-18 17:17:03.317 +01:00 [ERR] Message 3012 failed
+System.NullReferenceException: Object reference not set to an instance of an object.
+   at Shop.Messaging.MessagingEndpoints.LowerEmail(OrderPlaced message) in /src/SampleGen/Accuracy/Shop/Messaging.cs:line 179
+   at Shop.Messaging.MessagingEndpoints.<>c__DisplayClass4_0.<Map>b__26() in /src/SampleGen/Accuracy/Shop/Messaging.cs:line 134
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

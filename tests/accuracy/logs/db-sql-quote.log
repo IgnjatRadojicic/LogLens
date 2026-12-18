@@ -1,0 +1,11 @@
+2026-12-18 17:13:28.834 +01:00 fail: Shop.Inventory.StockController[0]
+      GET /products?name=Ana's mug failed
+      Npgsql.PostgresException (0x80004005): 42601: syntax error at or near "s"
+         at Shop.Inventory.StockDatabase.Execute(String sql) in /src/SampleGen/Accuracy/Shop/Inventory.cs:line 14
+         at Shop.Inventory.StockRepository.Search(String text) in /src/SampleGen/Accuracy/Shop/Inventory.cs:line 28
+         at Shop.Inventory.InventoryEndpoints.<>c.<Map>b__4_28() in /src/SampleGen/Accuracy/Shop/Inventory.cs:line 74
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10
+        Exception data:
+          Severity: ERROR
+          SqlState: 42601
+          MessageText: syntax error at or near "s"

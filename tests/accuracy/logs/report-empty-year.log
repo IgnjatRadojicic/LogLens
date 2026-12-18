@@ -1,0 +1,8 @@
+2026-12-18 17:17:04.523 +01:00 fail: Shop.Reports.ReportsController[0]
+      Best sale of 2019 failed
+      System.InvalidOperationException: Sequence contains no elements
+         at System.Linq.ThrowHelper.ThrowNoElementsException()
+         at System.Linq.Enumerable.Max[TSource](IEnumerable`1 source, Func`2 selector)
+         at Shop.Reports.SalesReport.Best(Int32 year) in /src/SampleGen/Accuracy/Shop/Reports.cs:line 29
+         at Shop.Reports.ReportEndpoints.<>c__DisplayClass2_0.<Map>b__22() in /src/SampleGen/Accuracy/Shop/Reports.cs:line 91
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

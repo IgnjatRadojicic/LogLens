@@ -1,0 +1,11 @@
+2026-12-18 17:17:03.349 +01:00 info: Shop.Imports.SupplierFiles[0]
+      Upload 4011: prices.zip, first bytes 'sku;price'
+2026-12-18 17:17:03.350 +01:00 fail: Shop.Imports.SupplierFiles[0]
+      Opening upload 4011 failed
+      System.IO.InvalidDataException: End of Central Directory record could not be found.
+         at System.IO.Compression.ZipArchive.ReadEndOfCentralDirectory()
+         at System.IO.Compression.ZipArchive..ctor(Stream stream, ZipArchiveMode mode, Boolean leaveOpen, Encoding entryNameEncoding)
+         at System.IO.Compression.ZipArchive..ctor(Stream stream)
+         at Shop.Imports.SupplierFiles.CountEntries(Byte[] zip) in /src/SampleGen/Accuracy/Shop/Imports.cs:line 46
+         at Shop.Imports.ImportEndpoints.<>c__DisplayClass2_0.<Map>b__30() in /src/SampleGen/Accuracy/Shop/Imports.cs:line 117
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

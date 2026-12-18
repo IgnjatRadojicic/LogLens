@@ -1,0 +1,6 @@
+2026-12-18 17:13:28.809 +01:00 fail: Shop.Identity.AuthController[0]
+      GET /me failed
+      System.NullReferenceException: Object reference not set to an instance of an object.
+         at Shop.Identity.CurrentUser.ReadId() in /src/SampleGen/Accuracy/Shop/Identity.cs:line 62
+         at Shop.Identity.IdentityEndpoints.<>c.<Map>b__4_32() in /src/SampleGen/Accuracy/Shop/Identity.cs:line 160
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

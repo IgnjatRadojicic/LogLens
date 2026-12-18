@@ -1,0 +1,11 @@
+2026-12-18 17:13:28.800 +01:00 [INF] Server 7301 started, no key store configured: created a new login cookie key
+2026-12-18 17:13:28.804 +01:00 [ERR] Reading the login cookie failed on server 7301
+System.Security.Cryptography.CryptographicException: Padding is invalid and cannot be removed.
+   at System.Security.Cryptography.SymmetricPadding.GetPaddingLength(ReadOnlySpan`1 block, PaddingMode paddingMode, Int32 blockSize)
+   at System.Security.Cryptography.UniversalCryptoOneShot.OneShotDecrypt(ILiteSymmetricCipher cipher, PaddingMode paddingMode, ReadOnlySpan`1 input, Span`1 output, Int32& bytesWritten)
+   at System.Security.Cryptography.AesImplementation.TryDecryptCbcCore(ReadOnlySpan`1 ciphertext, ReadOnlySpan`1 iv, Span`1 destination, PaddingMode paddingMode, Int32& bytesWritten)
+   at System.Security.Cryptography.SymmetricAlgorithm.DecryptCbc(ReadOnlySpan`1 ciphertext, ReadOnlySpan`1 iv, PaddingMode paddingMode)
+   at System.Security.Cryptography.SymmetricAlgorithm.DecryptCbc(Byte[] ciphertext, Byte[] iv, PaddingMode paddingMode)
+   at Shop.Identity.TokenReader.Decrypt(Byte[] cookie) in /src/SampleGen/Accuracy/Shop/Identity.cs:line 56
+   at Shop.Identity.IdentityEndpoints.<>c__DisplayClass4_1.<Map>b__29() in /src/SampleGen/Accuracy/Shop/Identity.cs:line 149
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

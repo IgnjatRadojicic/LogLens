@@ -1,0 +1,1602 @@
+[
+  {
+    "id": "order-unknown-coupon",
+    "title": "Null value while applying coupon SUMMER25",
+    "kind": "crash",
+    "logShows": "POST /orders/1042/coupon failed once in CouponService.Discount (line 25) with a NullReferenceException. Just before, coupon SUMMER25 was being applied to order 1042.",
+    "cause": "The log does not show which value was null. Most likely the lookup of coupon SUMMER25 found nothing, and Discount used the result without checking it.",
+    "fix": "Check whether SUMMER25 exists in the coupon data. In CouponService.Discount check the lookup result for null and return an 'unknown coupon' error."
+  },
+  {
+    "id": "order-empty-average",
+    "title": "Average price of an empty order",
+    "kind": "crash",
+    "logShows": "GET /orders/1044/average failed once in OrderTotals.AveragePrice (line 30): attempted to divide by zero. Just before, order 1044 was loaded with 0 lines.",
+    "cause": "Order 1044 has no lines, and AveragePrice divides by the number of lines or items without checking for zero.",
+    "fix": "In OrderTotals.AveragePrice return 0 or null when the order has no lines. Check whether an order without lines should exist at all."
+  },
+  {
+    "id": "order-empty-highest",
+    "title": "Highest line requested for empty order",
+    "kind": "crash",
+    "logShows": "GET /orders/1044/highest failed once: OrderTotals.Highest (line 32) threw 'Sequence contains no elements'.",
+    "cause": "Order 1044 has no lines, and OrderTotals.Highest takes the maximum or first of an empty list.",
+    "fix": "In OrderTotals.Highest, handle an order without lines, for example with DefaultIfEmpty or MaxBy and a null check, and return 404 or an empty result. Check why order 1044 has no lines, or whether they were not loaded."
+  },
+  {
+    "id": "order-duplicate-id",
+    "title": "More than one order with id 1046",
+    "kind": "crash",
+    "logShows": "GET /orders/1046 failed 1 time: OrderRepository.Get (line 51) found more than one matching element.",
+    "cause": "Get uses Single or SingleOrDefault, and more than one order matches id 1046. The log does not show where the duplicate came from: the order may be stored twice, or the condition may match too much.",
+    "fix": "Look for the orders that match 1046 and remove the duplicate, then make the id unique (a primary key or unique index). Check the condition in OrderRepository.Get, and do not hide the problem with First."
+  },
+  {
+    "id": "order-missing-id",
+    "title": "Unknown order 9999 throws, not 404",
+    "kind": "crash",
+    "logShows": "GET /orders/9999 failed once: OrderRepository.Get (line 51) found no matching element.",
+    "cause": "No order with ID 9999 was found, and Get uses First or Single, which throws instead of reporting a missing order.",
+    "fix": "Use FirstOrDefault or SingleOrDefault in OrderRepository.Get and return 404 from the endpoint when the order is null."
+  },
+  {
+    "id": "order-cancel-shipped",
+    "title": "Cancel refused for a shipped order",
+    "kind": "expected",
+    "logShows": "Cancelling order 1047 was refused once: OrderService.Cancel (line 65) reported that its status is Shipped.",
+    "cause": "Someone tried to cancel an order that had already shipped, and the status rule in Cancel rejected it as intended.",
+    "fix": "No fix is needed in Cancel. Return 409 Conflict with a clear message, and hide the cancel option for shipped orders or offer a return instead."
+  },
+  {
+    "id": "order-receipt-unpaid",
+    "title": "Receipt reads an empty value, order Paid",
+    "kind": "crash",
+    "logShows": "GET /orders/1048/receipt failed once: OrderService.Receipt (line 71) read a nullable value that was empty. Just before it, the log says order 1048 has status Paid.",
+    "cause": "The log does not show why the value is empty or which one it is. As the order is only Paid, Receipt may read a value that is set in a later status, such as a shipping date; a missing payment date is also possible.",
+    "fix": "Check which nullable value is read with .Value at Orders.cs line 71 and whether it is set for order 1048. In OrderService.Receipt, use HasValue and leave that part out of the receipt, or return a clear 'not available yet' answer."
+  },
+  {
+    "id": "order-null-currency",
+    "title": "Null value creating label for order 1043",
+    "kind": "crash",
+    "logShows": "GET /orders/1043/label failed once: OrderService.Label (line 73) used a null value.",
+    "cause": "The log does not show why the value was null. Order 1043 probably lacks something the label needs, such as a shipping address or customer, or that relation was not loaded.",
+    "fix": "Check which value line 73 of OrderService.Label uses and what order 1043 has stored for it. Load the relation with Include if it is missing, and return a clear error when the order has no such data."
+  },
+  {
+    "id": "order-duplicate-sku",
+    "title": "Order has product MUG-1 twice",
+    "kind": "crash",
+    "logShows": "GET /orders/1045/picking failed once in OrderService.Picking (line 75): an item with the key MUG-1 has already been added.",
+    "cause": "OrderService.Picking builds a dictionary keyed by product code, and order 1045 has more than one line with MUG-1.",
+    "fix": "In OrderService.Picking group the lines by product code and sum the quantities (GroupBy, then ToDictionary)."
+  },
+  {
+    "id": "order-remove-while-looping",
+    "title": "Lines removed while looping over them",
+    "kind": "crash",
+    "logShows": "POST /orders/1050/cleanup failed once in OrderService.RemoveEmptyLines (line 79): the collection was modified during enumeration.",
+    "cause": "RemoveEmptyLines removes lines from the order's list while a foreach loop is still going through the same list.",
+    "fix": "In OrderService.RemoveEmptyLines replace the loop with order.Lines.RemoveAll(...) for the empty lines, or loop over a copy made with ToList()."
+  },
+  {
+    "id": "order-negative-quantity",
+    "title": "Negative quantity on an order line",
+    "kind": "crash",
+    "logShows": "PUT /orders/1042/lines/MUG-1 failed once: OrderService.SetQuantity (line 90) rejected the quantity -3.",
+    "cause": "The request sent a negative quantity. The check in SetQuantity caught it, but the request was not validated earlier, so it ended as an error.",
+    "fix": "Validate that quantity is at least 1 on the request model, for example with [Range], and return 400. Also stop the client from sending negative quantities."
+  },
+  {
+    "id": "order-page-too-far",
+    "title": "Order page past the end fails",
+    "kind": "crash",
+    "logShows": "GET /orders?page=5&size=20 failed 1 time: in OrderService.Page (line 94) the offset and length were outside the collection.",
+    "cause": "Page takes a fixed range (such as GetRange) for page 5 of size 20, but there are fewer orders than that range needs. The last, partly filled page or any page past the end fails this way.",
+    "fix": "In OrderService.Page, use Skip((page - 1) * size).Take(size), matching how pages are numbered, which returns a short or empty page instead of throwing. Also check that page and size are positive."
+  },
+  {
+    "id": "order-number-prefix",
+    "title": "Invalid order number ORD-10A7",
+    "kind": "crash",
+    "logShows": "GET /orders/by-number/ORD-10A7 failed once: OrderService.ParseNumber (line 96) could not read '10A7' as a number.",
+    "cause": "The order number in the request contains a letter, probably a typo or a wrong link, and ParseNumber parses it without validating it.",
+    "fix": "Use int.TryParse in OrderService.ParseNumber and return 400 or 404 for an invalid order number."
+  },
+  {
+    "id": "order-number-short",
+    "title": "Order number 77 too short to parse",
+    "kind": "crash",
+    "logShows": "GET /orders/by-number/77 failed 1 time: in OrderService.ParseNumber (line 96) startIndex was larger than the length of the string.",
+    "cause": "ParseNumber cuts off a prefix of fixed length with Substring, and the number '77' is shorter than that prefix.",
+    "fix": "In OrderService.ParseNumber, check the length and the prefix (StartsWith) before Substring, and return 400 Bad Request for an order number in the wrong format."
+  },
+  {
+    "id": "order-loyalty-overflow",
+    "title": "Loyalty points do not fit in Int32",
+    "kind": "crash",
+    "logShows": "Loyalty points for order 1061 failed once in OrderTotals.LoyaltyPoints (line 34): the value was too large or too small for an Int32. Just before, the order's total was 48000.",
+    "cause": "The points computed from the total do not fit in an Int32. The total 48000 fits easily, so the formula in LoyaltyPoints must make it far larger, for example with a too large factor or by multiplying the total by itself.",
+    "fix": "Check the formula in OrderTotals.LoyaltyPoints with a total of 48000 and correct it if the result is not intended. If such values are valid, return long, or cap the points."
+  },
+  {
+    "id": "order-transition-skipped",
+    "title": "Draft order cannot be shipped",
+    "kind": "expected",
+    "logShows": "POST /orders/1070/ship failed 1 time: OrderStateMachine.Move (line 107) does not allow the transition Draft -> Shipped.",
+    "cause": "Order 1070 was still a draft when it was asked to ship, and the state machine correctly refused to skip the steps between.",
+    "fix": "Return 409 Conflict with the current state from the ship endpoint instead of an unhandled error. Have the client offer shipping only for orders in a state that allows it."
+  },
+  {
+    "id": "order-unknown-status",
+    "title": "Order state 'OnHold' has no transitions",
+    "kind": "crash",
+    "logShows": "POST /orders/1071/ship failed once in OrderStateMachine.Move (line 105): the key 'OnHold' was not present in the dictionary.",
+    "cause": "The state machine's table of allowed moves has no entry for 'OnHold', which is most likely the current state of order 1071. The state was probably added without its transitions.",
+    "fix": "Add 'OnHold' and its allowed next states to the table in OrderStateMachine. In Move use TryGetValue and answer 'cannot ship an order in state OnHold' with 409 Conflict."
+  },
+  {
+    "id": "order-minimum-not-reached",
+    "title": "Order below the minimum value",
+    "kind": "expected",
+    "logShows": "One warning: order 1072 was refused because its total of 4.50 is below the minimum order value of 10.00.",
+    "cause": "The customer tried to place an order below the minimum order value, and the rule refused it as designed.",
+    "fix": "No code fix is needed. Show the minimum of 10.00 in the cart before checkout, and log this at Information level if it happens often."
+  },
+  {
+    "id": "order-stock-reserved-late",
+    "title": "Reservation expired before order was paid",
+    "kind": "expected",
+    "logShows": "ReservationService warned 1 time that order 1073 had no reserved stock and moved it to backorder. Its stock was reserved for 15 minutes, and it was paid 22 minutes after the reservation.",
+    "cause": "The 15-minute reservation had expired 7 minutes before the payment came, so the stock was no longer held.",
+    "fix": "If this happens often, make the reservation last longer than the time allowed for payment, or extend it when payment starts. In ReservationService, try to reserve again at payment before moving the order to backorder, and tell the customer."
+  },
+  {
+    "id": "order-total-mismatch",
+    "title": "Client and server order totals differ",
+    "kind": "expected",
+    "logShows": "One warning: for order 1074 the client sent a total of 59.00, the server calculated 63.90, and the server's total was used.",
+    "cause": "The log does not show why the totals differ by 4.90. The client may use an old price or leave out a cost or discount rule that the server applies, or the sent total was changed.",
+    "fix": "Compare the lines, prices, shipping and discounts of order 1074 on the client and the server. Log the parts of both totals when they differ, and show the customer the server's total before the order is confirmed."
+  },
+  {
+    "id": "pay-connection-refused",
+    "title": "Payment gateway refused the connection",
+    "kind": "crash",
+    "logShows": "Payment for order 2001 failed once: GatewayClient.Send (line 26) was refused a connection by payments.example.com:443 (socket error 10061).",
+    "cause": "The payment gateway's host was reached but did not accept connections on port 443, so the service was probably down or blocked by a firewall. The log does not show which.",
+    "fix": "Check the gateway's status and test payments.example.com:443 from the app's server. Add a short retry for refused connections in GatewayClient.Send, and let the customer try order 2001 again."
+  },
+  {
+    "id": "pay-unknown-host",
+    "title": "Misspelled payment gateway host name",
+    "kind": "crash",
+    "logShows": "Payment for order 2002 failed once: GatewayClient.Send (line 26) could not resolve the host payment.exmaple.com.",
+    "cause": "The gateway's host name is misspelled in the configuration: 'exmaple' should most likely be 'example', so DNS does not know it.",
+    "fix": "Correct the host in the payment gateway's base URL setting used by GatewayClient, and check whether the 'payment' part is right too. Check at startup that the host resolves."
+  },
+  {
+    "id": "pay-unauthorized",
+    "title": "Test key used on the live gateway",
+    "kind": "crash",
+    "logShows": "Payment for order 2003 failed once in GatewayClient.Charge (line 21): the gateway returned 401 (Unauthorized). Just before, the app called https://live.payments.example.com with a key that starts with sk_test_.",
+    "cause": "The app sends a test key to the live payment gateway, which refuses it. Every payment will fail until the key and the address belong to the same environment.",
+    "fix": "Set the gateway's live secret key in the production configuration, or point the address to the test gateway if this is a test environment. Check at startup that the key's prefix matches the gateway's address."
+  },
+  {
+    "id": "pay-rate-limited",
+    "title": "Payment gateway rate limit reached",
+    "kind": "crash",
+    "logShows": "The payment for order 2004 failed once: GatewayClient.Charge (line 21) got 429 (Too Many Requests) from another service.",
+    "cause": "The payment gateway refused the call because the app sent more requests than its rate limit allows. The log does not show what caused the number of calls.",
+    "fix": "In GatewayClient.Charge, wait and retry on 429, using the Retry-After header and an idempotency key so the order is not charged twice. Limit the number of parallel calls and check the rate limit of the gateway account."
+  },
+  {
+    "id": "pay-provider-500",
+    "title": "Payment gateway returned 500",
+    "kind": "crash",
+    "logShows": "Payment for order 2005 failed once: the payment gateway answered GatewayClient.Charge (line 21) with HTTP 500.",
+    "cause": "The payment gateway failed on its own side while handling the charge. The log does not show why, because the response body was not logged.",
+    "fix": "Log the gateway's response body and request id in GatewayClient.Charge and check the gateway's status or support. Before retrying, find out whether order 2005 was charged, and send an idempotency key with retries."
+  },
+  {
+    "id": "pay-timeout",
+    "title": "Payment gateway timed out after 10 seconds",
+    "kind": "crash",
+    "logShows": "Payment for order 2006 failed once in GatewayClient.Send (line 26), called by Charge: the request was cancelled after the HttpClient.Timeout of 10 seconds.",
+    "cause": "The payment gateway did not answer within 10 seconds. The log does not show whether the gateway or the network was slow, nor whether the charge went through.",
+    "fix": "Check at the gateway whether order 2006 was charged before trying again. Send an idempotency key in GatewayClient.Charge so a retry cannot charge twice, and treat a timeout in PaymentService.Pay as 'pending' until it is confirmed."
+  },
+  {
+    "id": "pay-certificate-expired",
+    "title": "Payment gateway certificate outside validity dates",
+    "kind": "crash",
+    "logShows": "Payment for order 2007 failed once: GatewayClient.Send (line 26) could not set up the SSL connection because the remote certificate chain has the error NotTimeValid.",
+    "cause": "A certificate in the payment gateway's chain has expired or is not valid yet. A wrong clock on this server would give the same error.",
+    "fix": "Check the validity dates of the gateway's certificate chain and this server's clock. If the certificate expired, have the gateway's owner renew it. Do not turn off certificate validation."
+  },
+  {
+    "id": "pay-html-instead-of-json",
+    "title": "Gateway answered with HTML, not JSON",
+    "kind": "crash",
+    "logShows": "Payment for order 2008 failed once: GatewayClient.Charge (line 22) could not parse the response as JSON because it starts with '<'.",
+    "cause": "The gateway address returned HTML or XML instead of JSON, probably an error, maintenance or proxy page. The log does not show the body or the status code.",
+    "fix": "In GatewayClient.Charge, check the status code and Content-Type before deserializing, and log the start of the body when it is not JSON. Check the gateway URL, and whether order 2008 was charged before retrying."
+  },
+  {
+    "id": "pay-amount-as-text",
+    "title": "Gateway amount is not a readable decimal",
+    "kind": "crash",
+    "logShows": "Payment for order 2009 failed 1 time: GatewayClient.Charge (line 22) could not convert the JSON value at $.amount to Decimal.",
+    "cause": "The gateway sent an amount in a format that System.Text.Json cannot read as a decimal, for example text with a comma or a currency, or a number out of range. The log does not show the value itself.",
+    "fix": "Log the raw amount in GatewayClient.Charge and compare it with the gateway's documentation, then read it with a custom JsonConverter or as a string parsed with the right culture. Check whether order 2009 was charged before trying again."
+  },
+  {
+    "id": "pay-empty-reply",
+    "title": "Payment gateway returned an empty body",
+    "kind": "crash",
+    "logShows": "Payment for order 2010 failed 1 time: GatewayClient.Charge (line 22) tried to read JSON from an empty input.",
+    "cause": "The payment gateway's response had an empty body, and Charge parsed it as JSON. The log does not show why the body was empty: the status code is not logged, so it may be an error response or a 204.",
+    "fix": "In GatewayClient.Charge, check the status code and for an empty body before deserializing, and log the status. Ask the gateway whether order 2010 was charged before trying again, and use an idempotency key."
+  },
+  {
+    "id": "pay-no-charge-id",
+    "title": "Null value while paying order 2011",
+    "kind": "crash",
+    "logShows": "The payment for order 2011 failed once with a NullReferenceException in PaymentService.Pay (line 33).",
+    "cause": "The log does not show why a value was null in PaymentService.Pay. It may be an order or payment detail that was not found, or a dependency or gateway answer that was null.",
+    "fix": "Check which value is used at Payments.cs line 33 and add a null check with a clear message that names it. Check that order 2011 and its payment data exist."
+  },
+  {
+    "id": "pay-charged-twice",
+    "title": "Order 2012 paid a second time",
+    "kind": "crash",
+    "logShows": "Payment for order 2012 failed once: PaymentService.Pay (line 33) tried to add the key 2012, which was already there. Just before, the log says order 2012 was charged.",
+    "cause": "Pay ran a second time for an order that was already charged, for example after a double click or a retry, and it adds the order without checking for an earlier payment. The log does not show whether the customer was charged twice.",
+    "fix": "Check with the gateway whether order 2012 was charged twice and refund if so. In PaymentService.Pay, look for an existing payment before charging and return it, and send an idempotency key per order to the gateway."
+  },
+  {
+    "id": "pay-refund-too-high",
+    "title": "Refund above captured amount refused",
+    "kind": "expected",
+    "logShows": "A refund for order 2013 was refused once: PaymentService.Refund (line 39) was asked for 80.00, but only 59.00 was captured.",
+    "cause": "The requested amount is higher than what was paid, and the check in Refund rejected it as intended. The log does not show where 80.00 came from.",
+    "fix": "No fix is needed in Refund. Limit the amount to the captured total in the refund form or API and return a clear 400 or 409 response."
+  },
+  {
+    "id": "pay-charge-not-stored",
+    "title": "No charge found for the refund",
+    "kind": "crash",
+    "logShows": "Refund for order 2014 failed once in PaymentService.ChargeOf (line 43): the key '2014' was not present in the dictionary. Just before, a refund was requested for order 2014.",
+    "cause": "PaymentService has no charge recorded for order 2014. The log does not show why: the order may never have been paid, or the charge was not stored or was lost, for example after a restart if it is kept only in memory.",
+    "fix": "Check at the payment gateway whether order 2014 was charged, and where the dictionary behind ChargeOf is filled. Use TryGetValue in ChargeOf and return 'no charge to refund'."
+  },
+  {
+    "id": "pay-unknown-method",
+    "title": "No fee rule for Klarna",
+    "kind": "crash",
+    "logShows": "Calculating the fee for order 2015 failed once: PaymentService.Fee (line 49) has no fee rule for the payment method 'klarna'.",
+    "cause": "Klarna reaches the fee calculation as a payment method, but PaymentService.Fee was never given a rule for it.",
+    "fix": "Add the klarna fee rule in PaymentService.Fee. If Klarna is not supported, reject it when the payment method is chosen. Add a test that every offered method has a fee."
+  },
+  {
+    "id": "pay-mask-short-card",
+    "title": "Card number too short to mask",
+    "kind": "crash",
+    "logShows": "The receipt for order 2016 failed once: PaymentService.Mask (line 52) asked for a part of the card number that lies outside the string.",
+    "cause": "The card number passed to PaymentService.Mask is shorter than the code expects, so the Substring call goes past its end. The log does not show the value; it may be empty or already cut to the last digits.",
+    "fix": "In PaymentService.Mask, check the length before Substring and mask short values completely. Check what is stored as the card number for order 2016, without writing it to the log."
+  },
+  {
+    "id": "pay-bad-reference",
+    "title": "Payment id PAY-2017 is not a Guid",
+    "kind": "crash",
+    "logShows": "GET /payments/PAY-2017 failed 1 time: PaymentService.Reference (line 54) threw FormatException, unrecognized Guid format.",
+    "cause": "Reference parses its text as a Guid, and the id in the request, 'PAY-2017', is not a Guid.",
+    "fix": "Use Guid.TryParse in PaymentService.Reference and return 400 or 404 for other formats. If 'PAY-2017' is a valid payment number, look the payment up by that number instead."
+  },
+  {
+    "id": "pay-circuit-open",
+    "title": "Payment service down, circuit breaker open",
+    "kind": "crash",
+    "logShows": "The payment for order 2018 failed once: CircuitBreaker.Enter (line 67) blocked the call because the circuit to payments.example.com is open for 30 seconds. Just before it, the call for this order had failed with 503, the 5th failure in a row.",
+    "cause": "payments.example.com is unavailable and answered 503 five times in a row, so the circuit breaker opened and blocks new calls. The open circuit is the result; the outage of the payment service is the cause.",
+    "fix": "Check the status of payments.example.com and why it returns 503. Catch the open-circuit error in the payment endpoint and tell the customer to try again later, or queue the payment until the circuit closes."
+  },
+  {
+    "id": "pay-card-declined",
+    "title": "Card declined for insufficient funds",
+    "kind": "expected",
+    "logShows": "One warning: the card for order 2019 was declined by the issuer with insufficient_funds.",
+    "cause": "The customer's card did not have enough money for the payment, so the bank declined it. This is a normal payment result, not a fault in the app.",
+    "fix": "No code fix is needed. Tell the customer the card was declined and let them try another card, and keep order 2019 unpaid until then."
+  },
+  {
+    "id": "pay-webhook-late",
+    "title": "Payment arrived after order was cancelled",
+    "kind": "expected",
+    "logShows": "The webhook payment.succeeded for order 2020 was ignored 1 time because the order is not open. The order had been cancelled because it was not paid within 30 minutes.",
+    "cause": "The payment succeeded after the 30-minute limit had already cancelled order 2020. The customer has probably paid for a cancelled order, and the webhook handler does nothing about it.",
+    "fix": "Check order 2020 and refund the payment or reopen the order. In the webhook handler, start a refund or a manual review when payment.succeeded comes for a cancelled order, and cancel the payment at the gateway when the order is cancelled."
+  },
+  {
+    "id": "auth-unknown-user",
+    "title": "Login with unknown email throws",
+    "kind": "crash",
+    "logShows": "Login for nobody@example.com failed once: UserStore.ByEmail (line 23) found no matching element.",
+    "cause": "No user with that email was found, and ByEmail uses First or Single, which throws instead of reporting a missing user.",
+    "fix": "Use FirstOrDefault or SingleOrDefault in UserStore.ByEmail and return the same 401 response as for a wrong password when the user is null."
+  },
+  {
+    "id": "auth-email-case",
+    "title": "Login fails for mixed-case email",
+    "kind": "crash",
+    "logShows": "Login for Ana@Example.com failed once: UserStore.ByEmail (line 23) found no matching element.",
+    "cause": "The email was typed with capital letters, so ByEmail probably compares case-sensitively and misses an account stored in lower case. The log does not show whether the account exists at all.",
+    "fix": "Compare emails with StringComparison.OrdinalIgnoreCase in UserStore.ByEmail, or normalize them when storing and looking up. Use FirstOrDefault and return a normal failed-login response when no user matches."
+  },
+  {
+    "id": "auth-no-password",
+    "title": "Password login for a Google-only account",
+    "kind": "crash",
+    "logShows": "Password login for marko@example.com failed once: PasswordHasher.Salt (line 30) used a null value. Just before, the log says this user registered through Google and has no password set.",
+    "cause": "The account has no password hash because it was created through Google, and Salt reads the hash without checking for null.",
+    "fix": "Before calling PasswordHasher.Salt, check whether the user has a password hash. If not, refuse the password login with a normal response and offer Google sign-in or setting a password."
+  },
+  {
+    "id": "auth-bad-hash",
+    "title": "Stored password salt is not Base64",
+    "kind": "crash",
+    "logShows": "Password login for iva@example.com failed once: PasswordHasher.Salt (line 30) could not decode a value because it is not valid Base64.",
+    "cause": "The salt or password hash stored for this user is not valid Base64. The log does not show how it got that way; it may be in an older format, cut short or written by other code.",
+    "fix": "Inspect the stored password value for iva@example.com and find what wrote it. Use Convert.TryFromBase64String in PasswordHasher.Salt and fail the login cleanly, then have the user reset the password."
+  },
+  {
+    "id": "auth-hash-old-format",
+    "title": "Old unsalted password format breaks login",
+    "kind": "crash",
+    "logShows": "The password login for old@example.com failed once: PasswordHasher.Hash (line 32) read outside the bounds of an array. Just before it, the log says this user has password format v1 (no salt).",
+    "cause": "The stored password of this user is in the old v1 format without a salt, but PasswordHasher.Hash expects the salt part and reads an array element that is not there. Any other user still on v1 would fail the same way.",
+    "fix": "In PasswordHasher.Hash, check the password format and handle v1 without reading a salt. After a successful v1 login, save the password again in the new format, or force a password reset for v1 users."
+  },
+  {
+    "id": "auth-case-duplicates",
+    "title": "Two users differ only in email case",
+    "kind": "crash",
+    "logShows": "Building the user index failed once: UserStore.ByEmailIgnoringCase (line 25) tried to add the key 'ANA@example.com' a second time.",
+    "cause": "Two users have the same email apart from upper and lower case, such as ana@example.com and ANA@example.com, and the index ignores case, so the second one is a duplicate key.",
+    "fix": "Find and merge the accounts that share this email. Save emails in one normalized form with a unique index on it, and in ByEmailIgnoringCase group the users by email so one duplicate does not break the whole index."
+  },
+  {
+    "id": "auth-token-malformed",
+    "title": "Malformed bearer token breaks TokenReader.Subject",
+    "kind": "crash",
+    "logShows": "TokenReader.Subject (line 39) threw IndexOutOfRangeException while reading the bearer token, 1 time.",
+    "cause": "Subject reads a part of the token by index, and the token had fewer parts than it expects, so it was probably malformed or empty. The log does not show why: the token's shape is not logged.",
+    "fix": "In TokenReader.Subject, check the number of parts before indexing and return 401 for a malformed token. Log the part count (never the token itself) to see what clients send."
+  },
+  {
+    "id": "auth-token-no-subject",
+    "title": "Bearer token has no sub claim",
+    "kind": "crash",
+    "logShows": "Reading the bearer token failed once: TokenReader.Subject (line 41) did not find the key 'sub'.",
+    "cause": "The token has no 'sub' claim, and Subject reads it without checking. The log does not show who issued the token; it may be a service token or use another claim name for the user.",
+    "fix": "Use TryGetValue in TokenReader.Subject and return 401 when 'sub' is missing. Check the token's issuer and type, and which claim carries the user ID."
+  },
+  {
+    "id": "auth-token-expired",
+    "title": "Request rejected, token expired",
+    "kind": "expected",
+    "logShows": "A request was rejected once: TokenReader.CheckExpiry (line 48) found the token expired, valid to 09:00:00Z with the current time 09:42:00Z.",
+    "cause": "The client sent a token that had expired 42 minutes earlier, and the expiry check refused it as designed.",
+    "fix": "No server fix is needed; return 401 so the client knows to sign in again. Have the client refresh its token before it expires or after a 401."
+  },
+  {
+    "id": "auth-cookie-key-changed",
+    "title": "Login cookie encrypted with another key",
+    "kind": "crash",
+    "logShows": "Reading the login cookie failed once on server 7301 in TokenReader.Decrypt (line 56): padding is invalid. Just before, the server started with no key store configured and created a new login cookie key.",
+    "cause": "Server 7301 made its own new key at startup because no key store is configured, so it cannot decrypt a cookie that was encrypted with another key, from before the restart or from another server.",
+    "fix": "Configure a shared, persistent key store (for ASP.NET Core Data Protection, PersistKeysTo... with the same SetApplicationName on every server). In TokenReader.Decrypt catch CryptographicException and treat the user as signed out."
+  },
+  {
+    "id": "auth-key-wrong-size",
+    "title": "Login cookie key is only 10 bytes",
+    "kind": "crash",
+    "logShows": "Reading the login cookie failed once on server 7302: TokenReader.Decrypt (line 55) reported that the key is not a valid size for the algorithm. Just before it, the server logged that the login cookie key was loaded with 10 bytes.",
+    "cause": "The login cookie key configured on server 7302 is only 10 bytes long, which the encryption algorithm does not accept (AES needs 16, 24 or 32 bytes). The key was probably cut, mistyped or left as a placeholder.",
+    "fix": "Set the correct full-length login cookie key on server 7302, the same one the other servers use. Check the key length when it is loaded at startup and stop with a clear message if it is wrong."
+  },
+  {
+    "id": "auth-cookie-truncated",
+    "title": "Login cookie is incomplete or damaged",
+    "kind": "crash",
+    "logShows": "Reading the login cookie failed once: TokenReader.Decrypt (line 56) reported that the input data is not a complete block.",
+    "cause": "The cookie's bytes do not have a length the cipher can decrypt, so the cookie was cut, changed or not made by this encryption. The log does not show why, as it does not give the cookie's length or source.",
+    "fix": "Catch CryptographicException in TokenReader.Decrypt, treat the user as signed out and delete the cookie. Log the cookie's length, not its content, and check for a size limit or a wrong decoding step that cuts it."
+  },
+  {
+    "id": "auth-missing-claim",
+    "title": "Null value when reading current user id",
+    "kind": "crash",
+    "logShows": "GET /me failed once with a NullReferenceException in CurrentUser.ReadId (line 62).",
+    "cause": "The log does not show why a value was null in CurrentUser.ReadId. A likely case is a request without a signed-in user or without the user id claim.",
+    "fix": "Check what Identity.cs line 62 reads, such as the user or its id claim, and handle null there. Return 401 from GET /me when no user is signed in, and require authorization on the endpoint."
+  },
+  {
+    "id": "auth-claim-not-number",
+    "title": "Google user id is not a number",
+    "kind": "crash",
+    "logShows": "GET /me failed once in CurrentUser.ReadId (line 62): the input string 'google|1187' was not in a correct format.",
+    "cause": "CurrentUser.ReadId parses the user id as a number, but this user signed in through Google, and the id has the form 'google|1187'.",
+    "fix": "In CurrentUser.ReadId treat the id as a string, or map the external id to the local user id at login and store that in its own claim. Do not just cut off the prefix, because 1187 may belong to another local user."
+  },
+  {
+    "id": "auth-role-missing",
+    "title": "User delete denied, Admin role missing",
+    "kind": "expected",
+    "logShows": "DELETE /users/7 was denied once: CurrentUser.Require (line 68) reported that user marko needs the role Admin.",
+    "cause": "User marko does not have the Admin role that deleting a user requires, so the permission check refused the request as designed.",
+    "fix": "No code fix is needed if marko should not delete users; make sure the endpoint returns 403. If he should, give him the Admin role. Hide the delete action in the UI for users without the role."
+  },
+  {
+    "id": "auth-bad-email",
+    "title": "Registration with an invalid email",
+    "kind": "expected",
+    "logShows": "A registration was refused once: Registration.Validate (line 79) found that 'ana.example.com' is not an email address.",
+    "cause": "The user typed an email address without the @ sign, and the validation refused it as designed.",
+    "fix": "No code fix is needed. Make sure the endpoint returns 400 with a clear message for the email field, and check the format in the sign-up form too."
+  },
+  {
+    "id": "auth-short-password",
+    "title": "Registration refused: password too short",
+    "kind": "expected",
+    "logShows": "Registration for x@example.com was refused once by Registration.Validate (line 84): the password must have at least 12 characters. Logged as a warning.",
+    "cause": "The user entered a password shorter than 12 characters, and the validation rule rejected it as intended.",
+    "fix": "No fix is needed in the rule. Show the 12 character minimum on the form, and return a validation result from Registration.Validate instead of throwing, so the log stays quiet."
+  },
+  {
+    "id": "auth-too-young",
+    "title": "Registration refused, customer under 18",
+    "kind": "expected",
+    "logShows": "The registration for y@example.com was refused once: Registration.Validate (line 89) says customers must be at least 18 years old.",
+    "cause": "The birthday entered makes the customer younger than 18, and the age rule refused the registration as designed.",
+    "fix": "No code fix is needed. Make sure the endpoint returns a clear 400 message about the age limit, and mention the limit in the sign-up form."
+  },
+  {
+    "id": "auth-impossible-date",
+    "title": "Profile sent an impossible birthday",
+    "kind": "crash",
+    "logShows": "POST /profile failed once in Registration.Birthday (line 93): the year, month and day describe an un-representable DateTime.",
+    "cause": "The user sent a birthday that does not exist, such as 31 February or month 13, and Registration.Birthday builds the date without checking it. The log does not show the values sent.",
+    "fix": "In Registration.Birthday check the month and compare the day with DateTime.DaysInMonth (or use DateOnly.TryParseExact), and return 400 with a message about the date. Use a date picker on the form."
+  },
+  {
+    "id": "auth-lockout",
+    "title": "Account locked after five wrong passwords",
+    "kind": "expected",
+    "logShows": "One warning: the login for ana@example.com was refused because the account is locked for 15 minutes. Just before, it had wrong password attempt 5 of 5.",
+    "cause": "Five wrong passwords reached the limit, so the lockout rule locked the account as designed. The log does not show whether it was the owner or someone guessing.",
+    "fix": "No code fix is needed. Offer a password reset on the lockout message, and check the source addresses of the attempts if many accounts get locked."
+  },
+  {
+    "id": "db-duplicate-sku",
+    "title": "Product SKU MUG-1 already exists",
+    "kind": "crash",
+    "logShows": "Adding product MUG-1 failed once in StockRepository.Save (line 22): duplicate key on the unique constraint IX_products_sku.",
+    "cause": "A product with the SKU MUG-1 already exists, and Save inserts it without checking, or two requests added it at the same time.",
+    "fix": "Check for the SKU before inserting in StockRepository.Save, or update the existing product. Also catch SqlState 23505 for IX_products_sku and return 409 Conflict."
+  },
+  {
+    "id": "db-foreign-key-delete",
+    "title": "Product still used by order lines",
+    "kind": "crash",
+    "logShows": "Deleting product 31 failed once in StockRepository.Remove (line 24): PostgreSQL 23503, foreign key FK_order_lines_products on table order_lines.",
+    "cause": "Product 31 is still referenced by rows in order_lines, so the database refuses to delete it.",
+    "fix": "In StockRepository.Remove check for order lines first and return 409 Conflict, or mark the product as discontinued (soft delete) instead of deleting it. Do not cascade the delete, because that would remove order history."
+  },
+  {
+    "id": "db-foreign-key-insert",
+    "title": "Product saved with a missing category",
+    "kind": "crash",
+    "logShows": "Adding product CAP-9 failed once in StockRepository.Save (line 22): PostgreSQL error 23503, the insert or update on 'products' violates the foreign key FK_products_categories.",
+    "cause": "The product CAP-9 was saved with a category id that does not exist in the categories table.",
+    "fix": "Check that the category exists before StockRepository.Save and return a 400 'unknown category' if it does not. Also turn SqlState 23503 on FK_products_categories into that same answer, and add the missing category if it should exist."
+  },
+  {
+    "id": "db-not-null",
+    "title": "Product PEN-4 saved without a name",
+    "kind": "crash",
+    "logShows": "Adding product PEN-4 failed once in StockRepository.Save (line 22): PostgreSQL error 23502, null value in the column 'name' of 'products'.",
+    "cause": "The product PEN-4 was saved without a name, and the column 'name' is required. The request was not checked before saving.",
+    "fix": "Make the name required in the add-product request, with [Required] or a check before StockRepository.Save, and return 400 when it is missing. Check that the name from the request is copied to the entity."
+  },
+  {
+    "id": "db-negative-stock",
+    "title": "Reservation exceeds the stock of BAG-3",
+    "kind": "crash",
+    "logShows": "Reservation 5501 for 5 of BAG-3 failed once in StockRepository.Reserve (line 26): check constraint CK_stock_not_negative. Just before, BAG-3 had 2 in stock.",
+    "cause": "The reservation asks for 5 pieces while only 2 are in stock, and Reserve subtracts them without checking, so the stock would become negative and the database refuses it.",
+    "fix": "In StockRepository.Reserve compare the quantity with the stock first and return an 'insufficient stock' result. Keep the constraint, and map SqlState 23514 to the same answer for concurrent reservations."
+  },
+  {
+    "id": "db-text-too-long",
+    "title": "Product text longer than 200 characters",
+    "kind": "crash",
+    "logShows": "Updating product MUG-2 failed once in StockRepository.Save (line 22): a value is too long for a varchar(200) column.",
+    "cause": "A text field of the product is longer than 200 characters and was not checked before saving. The log does not show which column.",
+    "fix": "Find the varchar(200) columns of the product table and add a matching maximum length check to the update request, returning 400. If longer text is valid, widen the column with a migration."
+  },
+  {
+    "id": "db-missing-column",
+    "title": "Migration AddShelf was not applied",
+    "kind": "crash",
+    "logShows": "GET /stock failed 1 time on server 4102: StockRepository.Load (line 30) got PostgreSQL error 42703, column \"shelf\" does not exist. The server had started with the pending migration 20261210_AddShelf.",
+    "cause": "The migration 20261210_AddShelf was not applied to the database, so the new code reads a column that does not exist yet.",
+    "fix": "Apply the migration with dotnet ef database update or a migration script. Run migrations as a deployment step before the new version starts, and stop startup when GetPendingMigrations returns any."
+  },
+  {
+    "id": "db-missing-table",
+    "title": "Table stock does not exist",
+    "kind": "crash",
+    "logShows": "GET /stock failed 1 time: StockRepository.Load (line 30) got PostgreSQL error 42P01, relation \"stock\" does not exist.",
+    "cause": "The table \"stock\" is not in the database the app is connected to. Most often the migrations were not run there, but the log does not rule out a wrong database, schema or table name.",
+    "fix": "Check the pending migrations with dotnet ef migrations list and apply them with dotnet ef database update. If none are pending, check the database name and search_path in the connection string and the exact name and case of the table."
+  },
+  {
+    "id": "db-sql-quote",
+    "title": "SQL injection in product search",
+    "kind": "crash",
+    "logShows": "GET /products?name=Ana's mug failed 1 time: StockRepository.Search (line 28) got PostgreSQL error 42601, syntax error at or near \"s\".",
+    "cause": "Search puts the search text directly into the SQL string, so the apostrophe in \"Ana's mug\" ends the string literal early and the rest is read as SQL. This is also an SQL injection hole.",
+    "fix": "Pass the search text as a parameter in StockRepository.Search (NpgsqlParameter, or FromSqlInterpolated in EF Core). Change StockDatabase.Execute to accept parameters, and check its other callers for concatenated SQL."
+  },
+  {
+    "id": "db-wrong-password",
+    "title": "Database rejects password for user shop",
+    "kind": "crash",
+    "logShows": "GET /stock failed 1 time: PostgreSQL error 28P01, password authentication failed for user \"shop\".",
+    "cause": "The database rejected the login of user \"shop\", so the password in the app's connection string does not match the one in PostgreSQL. The log does not show whether the setting is wrong or the password was changed.",
+    "fix": "Check the user and password in the connection string StockDatabase uses in this environment, and test them with psql. Update the secret, or reset the password with ALTER ROLE shop, and restart the app."
+  },
+  {
+    "id": "db-refused",
+    "title": "Database server refused the connection",
+    "kind": "crash",
+    "logShows": "GET /stock failed once in StockDatabase.Execute (line 14): connecting to 10.0.4.12:5432 failed with socket error 10061, the target machine actively refused it.",
+    "cause": "The machine 10.0.4.12 answered, but nothing accepted connections on port 5432. The log does not show why: PostgreSQL may be stopped or restarting, listen on another address or port, or be behind a firewall that rejects the connection.",
+    "fix": "Check that PostgreSQL runs on 10.0.4.12 and that listen_addresses and port match the connection string. Turn on EnableRetryOnFailure, or retry on connect, to survive short restarts."
+  },
+  {
+    "id": "db-pool-exhausted",
+    "title": "Database connection pool exhausted",
+    "kind": "crash",
+    "logShows": "GET /stock failed once in StockDatabase.Execute (line 14), called by StockRepository.Load: the connection pool is exhausted (Max Pool Size 100, Timeout 15 seconds).",
+    "cause": "All 100 connections were in use and none came back within 15 seconds. The log does not show what held them: connections that are never disposed, or slow queries and long transactions under load.",
+    "fix": "Check that StockDatabase and other callers dispose every connection and reader (await using). Look at pg_stat_activity for long-running or 'idle in transaction' sessions. Raise Max Pool Size only after ruling out a leak."
+  },
+  {
+    "id": "db-too-many-clients",
+    "title": "PostgreSQL connection limit reached",
+    "kind": "crash",
+    "logShows": "GET /stock failed once in StockDatabase.Execute (line 14): PostgreSQL error 53300, too many clients already.",
+    "cause": "The PostgreSQL server had reached its connection limit and refused a new one. The log does not show what uses the connections: connections that are not closed, pools that are too large for all app instances together, or other clients.",
+    "fix": "Look in pg_stat_activity to see which clients hold the connections. Check that StockDatabase disposes every connection, and set Maximum Pool Size so all instances together stay below max_connections, or add PgBouncer."
+  },
+  {
+    "id": "db-deadlock",
+    "title": "Deadlock between stock transfers",
+    "kind": "crash",
+    "logShows": "Transfer 8802 failed once in StockRepository.Reserve (line 26): PostgreSQL reported a deadlock (40P01). Just before, the transfer had locked CAP-7 and was updating MUG-1.",
+    "cause": "Another transaction probably held MUG-1 and was waiting for CAP-7, so the two waited on each other and PostgreSQL cancelled this one. The log does not show the other transaction.",
+    "fix": "Lock and update stock rows in a fixed order, for example sorted by SKU, in every transfer. Retry the whole transaction on SqlState 40P01, for example with EnableRetryOnFailure and an execution strategy."
+  },
+  {
+    "id": "db-statement-timeout",
+    "title": "Stock query timed out after 30 seconds",
+    "kind": "crash",
+    "logShows": "GET /stock, request 3302, failed once: StockDatabase.Execute (line 14) timed out reading from PostgreSQL. The command was SELECT id, sku, shelf FROM stock with a 30-second timeout.",
+    "cause": "The query did not finish within its 30-second command timeout. The log does not show why; it reads the whole stock table without a filter, so the table may be large, or a lock or a busy database may have held it up.",
+    "fix": "Check the stock table's size, and pg_stat_activity and pg_locks for blocking sessions. Add paging or a filter to StockRepository.Load instead of reading every row."
+  },
+  {
+    "id": "db-concurrency",
+    "title": "Product MUG-1 changed by another request",
+    "kind": "crash",
+    "logShows": "Updating product MUG-1 failed once in StockRepository.Save (line 22): the save was expected to affect 1 row but affected 0, as the data may have been modified or deleted since it was loaded.",
+    "cause": "Another request changed or deleted product MUG-1 between reading and saving it, so the update no longer matched a row.",
+    "fix": "Catch DbUpdateConcurrencyException in StockRepository.Save, reload the product and apply the change again, with a limit on retries. If the product was deleted or the change conflicts, return 409 Conflict."
+  },
+  {
+    "id": "db-utc-kind",
+    "title": "Local time written to a UTC column",
+    "kind": "crash",
+    "logShows": "Updating product PEN-2 failed once in StockRepository.Save (line 22): a DateTime with Kind=Local cannot be written to 'timestamp with time zone', only UTC is supported.",
+    "cause": "The code sets a date on the product with local time, probably DateTime.Now, and Npgsql accepts only UTC values for this column type.",
+    "fix": "Find where the product's date is set before StockRepository.Save and use DateTime.UtcNow, or ToUniversalTime() for values that come from outside."
+  },
+  {
+    "id": "db-disk-full",
+    "title": "Database server disk is full",
+    "kind": "crash",
+    "logShows": "Adding product CUP-5 failed 1 time in StockDatabase.SaveChanges (line 17): PostgreSQL error 53100, it could not extend a file because no space is left on the device.",
+    "cause": "The disk that holds the PostgreSQL data is full, so the database cannot write new rows. The code is not at fault.",
+    "fix": "Free space on the database server's disk or enlarge it. Check what filled it (WAL files, old logs, table bloat, inactive replication slots), and add an alert on free disk space."
+  },
+  {
+    "id": "db-low-stock",
+    "title": "PEN-2 is below its reorder level",
+    "kind": "expected",
+    "logShows": "One warning from StockController: the stock of PEN-2 is 3, below the reorder level 10.",
+    "cause": "The stock of PEN-2 fell under its reorder level, and the app reports it as designed. This is a business notice, not a fault.",
+    "fix": "Reorder PEN-2. No code change is needed; send this notice to the people who order stock if they do not see it already."
+  },
+  {
+    "id": "db-slow-query",
+    "title": "Query reads the whole stock_moves table",
+    "kind": "handled-failure",
+    "logShows": "A warning was logged 1 time that query 1701 took 8214 ms. It was SELECT * FROM stock_moves and read 412000 rows.",
+    "cause": "The query has no WHERE or LIMIT, so it reads the whole stock_moves table, all 412000 rows and every column.",
+    "fix": "Filter in the database: add a WHERE (Where before ToListAsync in EF Core), page with Take, and select only the needed columns. Add an index on the filtered column, and check for code that loads the whole table and filters in memory."
+  },
+  {
+    "id": "mail-refused",
+    "title": "SMTP server refused the connection",
+    "kind": "crash",
+    "logShows": "Mail 3001 to ana@example.com failed once: MailServer.Deliver (line 17) was refused a connection by the SMTP server (socket error 10061).",
+    "cause": "Nothing accepted the connection on the configured SMTP host and port: the mail server is down, or the host or port is wrong. The log does not show which address was used.",
+    "fix": "Check the SMTP host and port settings and that the mail server is running and reachable from this machine. Log the host and port in MailServer.Deliver, and queue failed mails for a retry."
+  },
+  {
+    "id": "mail-login-required",
+    "title": "SMTP server requires authentication",
+    "kind": "crash",
+    "logShows": "Mail 3002 to ana@example.com failed once: MailServer.Deliver (line 17) got '5.7.0 Authentication Required' from the SMTP server.",
+    "cause": "The app connects to the SMTP server without a login or without a secure connection, and the server requires it. The SMTP user, password or TLS setting is probably missing or not applied.",
+    "fix": "Set the SMTP user name and password and turn on TLS (EnableSsl on SmtpClient) in the mail settings. Check that UseDefaultCredentials does not override the credentials, then send a test mail."
+  },
+  {
+    "id": "mail-mailbox-unknown",
+    "title": "Recipient mailbox does not exist",
+    "kind": "crash",
+    "logShows": "Mail 3003 to anna@example.com failed once in MailServer.Deliver (line 17): mailbox unavailable, 5.1.1 User unknown.",
+    "cause": "The receiving mail server says the mailbox anna@example.com does not exist: the address is mistyped or was closed. This is a permanent rejection, so a retry will not help.",
+    "fix": "Catch SmtpFailedRecipientException in Mailer.Send, mark the address as undeliverable and do not retry. Ask the customer to correct it, and confirm addresses at sign-up."
+  },
+  {
+    "id": "mail-bad-address",
+    "title": "Recipient address has a double @",
+    "kind": "crash",
+    "logShows": "Mail 3004 to ana@@example.com failed once: Mailer.Send (line 26) rejected the address because of an invalid '@' character.",
+    "cause": "The recipient address has two @ signs, a typo that was accepted and stored without validation.",
+    "fix": "Correct the stored address. Validate emails with MailAddress.TryCreate when they are entered, and in Mailer.Send skip and report invalid addresses."
+  },
+  {
+    "id": "mail-no-recipient",
+    "title": "Newsletter sent with no subscribers",
+    "kind": "crash",
+    "logShows": "Newsletter 3005 failed once: MailServer.Deliver (line 17), called from Mailer.SendToAll (line 38), had no recipient. Just before, the log says the newsletter has 0 subscribers.",
+    "cause": "The newsletter has no subscribers, and SendToAll still builds and sends a mail with an empty recipient list.",
+    "fix": "In Mailer.SendToAll, return early and log that there is nothing to send when the recipient list is empty. If 0 subscribers is unexpected, check the subscriber query."
+  },
+  {
+    "id": "mail-quota",
+    "title": "Daily mail quota of 500 exceeded",
+    "kind": "crash",
+    "logShows": "Mail 3006 to ana@example.com failed 1 time in MailServer.Deliver (line 17): the server answered that the daily sending quota of 500 messages is exceeded.",
+    "cause": "The app has sent more than the 500 messages a day that the mail account allows, so the server refuses more until the quota resets.",
+    "fix": "Raise the quota or move to a mail provider made for this volume. Queue mails in Mailer.Send and retry after the quota resets, and check whether something sends more mail than it should."
+  },
+  {
+    "id": "mail-template-missing",
+    "title": "Mail template 'refund' is missing",
+    "kind": "crash",
+    "logShows": "Rendering mail 3007 failed once in Mailer.Render (line 41): the key 'refund' was not present in the dictionary.",
+    "cause": "Mailer.Render looks the template up by name, and no template called 'refund' is registered. The log does not show whether it was never added or has another name.",
+    "fix": "Add the 'refund' template to the dictionary Mailer.Render reads, or correct the name the caller passes. Use TryGetValue and throw an error that names the missing template."
+  },
+  {
+    "id": "mail-template-values",
+    "title": "Template 'shipped' needs more values",
+    "kind": "crash",
+    "logShows": "Rendering mail 3008 with the template 'shipped' failed once: Mailer.Render (line 41) reported a placeholder index outside the argument list.",
+    "cause": "The template 'shipped' has a placeholder with a higher number than the values passed to Mailer.Render, for example {2} with only two values. The log does not show the template text or the values.",
+    "fix": "Compare the placeholders in the 'shipped' template with the values array passed to Mailer.Render, and add the missing value or correct the number. Add a test that renders every template with its values."
+  },
+  {
+    "id": "queue-unknown-type",
+    "title": "Unknown message type OrderPlacedV2",
+    "kind": "crash",
+    "logShows": "MessageReader.Read (line 49) failed on message 3009: the key 'OrderPlacedV2' is not in its dictionary, 1 time.",
+    "cause": "The message has the type 'OrderPlacedV2', and MessageReader's type map has no entry for it. A producer probably started to send the new version before this consumer supports it.",
+    "fix": "Add 'OrderPlacedV2' and its class to MessageReader's type map, and deploy consumers before producers. In Read, use TryGetValue and send unknown types to the dead-letter queue with a clear message."
+  },
+  {
+    "id": "queue-bad-date",
+    "title": "Message date is not in ISO format",
+    "kind": "crash",
+    "logShows": "Message 3010 failed once in MessageReader.Read (line 49): the value at $.placedAt could not be converted to System.DateTime. The received message has \"placedAt\":\"18.12.2026\".",
+    "cause": "The sender wrote the date as '18.12.2026', but System.Text.Json only reads ISO 8601 dates such as 2026-12-18.",
+    "fix": "Have the sender write placedAt in ISO 8601 format. If the sender cannot change, add a JsonConverter<DateTime> for dd.MM.yyyy to the options used by MessageReader.Read, and move unreadable messages to a dead-letter queue."
+  },
+  {
+    "id": "queue-cut-off",
+    "title": "Order message JSON is cut off",
+    "kind": "crash",
+    "logShows": "Message 3011 failed once: MessageReader.Read (line 49) reached the end of the JSON inside the string $.email, at byte 28.",
+    "cause": "The message body is cut off in the middle of the email value. The log does not show where it was cut; a size limit, a short column or an incomplete send are possible.",
+    "fix": "Compare the stored body of message 3011 with what the producer sent, and check for length limits on the way. In MessageReader.Read, catch JsonException and move unreadable messages to a dead-letter queue."
+  },
+  {
+    "id": "queue-null-field",
+    "title": "Null value when lowering message email",
+    "kind": "crash",
+    "logShows": "Message 3012 failed once with a NullReferenceException in MessagingEndpoints.LowerEmail (line 179), which takes an OrderPlaced message.",
+    "cause": "The log does not show why a value was null. Most likely the OrderPlaced message arrived without an email, and LowerEmail changes it to lower case without checking.",
+    "fix": "Check the body of message 3012 for a missing or differently named email field. In LowerEmail, handle a null message or email, and reject messages without an email when they are read."
+  },
+  {
+    "id": "queue-full",
+    "title": "Outbox full because nothing reads it",
+    "kind": "crash",
+    "logShows": "Publishing message 3013 failed once in Outbox.Publish (line 63): the outbox is full, 2 messages are waiting and nothing reads them.",
+    "cause": "Nothing takes messages out of the outbox, so it filled up at 2 messages. The log does not show why there is no reader: the background service may not be registered, or it may have stopped.",
+    "fix": "Check that the service that reads the Outbox is registered (AddHostedService) and still running, and look for an earlier exception that stopped it. Then consider a larger capacity than 2, or waiting in Outbox.Publish when it is full."
+  },
+  {
+    "id": "queue-closed",
+    "title": "Message published after outbox closed",
+    "kind": "crash",
+    "logShows": "Publishing message 3014 failed once: Outbox.PublishAsync (line 69) wrote to a closed channel. Just before, the log says the app was shutting down and closed the outbox with message 3014 still to be sent.",
+    "cause": "Shutdown closed the outbox channel before all publishers had finished, so message 3014 was written too late and may be lost.",
+    "fix": "At shutdown, stop the publishers first, then complete the channel and drain it. In Outbox.PublishAsync, handle ChannelClosedException or use TryWrite and save unsent messages so they go out after the restart."
+  },
+  {
+    "id": "queue-empty",
+    "title": "Taking a message from an empty outbox",
+    "kind": "crash",
+    "logShows": "Sending the next pending message failed once: Outbox.TakePending (line 71) threw \"Queue empty.\"",
+    "cause": "TakePending dequeues without checking whether anything is pending, so an empty outbox, which is a normal state, becomes an exception.",
+    "fix": "Use Queue.TryDequeue in Outbox.TakePending and return null or false when nothing is pending. Let the caller skip sending in that case."
+  },
+  {
+    "id": "queue-too-large",
+    "title": "Message exceeds the broker's size limit",
+    "kind": "crash",
+    "logShows": "Publishing message 3016 to 'exports' failed once in Broker.Publish (line 81): it has 300000 bytes and the limit is 262144.",
+    "cause": "The message body is larger than the 262144 byte limit, probably because the export's data is put in the message itself.",
+    "fix": "Store the export in a file or blob storage and publish only its address through Broker.Publish, or split it into smaller messages."
+  },
+  {
+    "id": "queue-access-refused",
+    "title": "Broker user cannot write to orders",
+    "kind": "crash",
+    "logShows": "Publishing message 3017 failed once: Broker.Publish (line 84) got ACCESS_REFUSED, write access to queue 'orders' refused for user 'shop-api'.",
+    "cause": "The broker user 'shop-api' does not have write permission on the queue 'orders'.",
+    "fix": "Give 'shop-api' write permission on 'orders' in the message broker, or configure the app to use the user that has it. Publish message 3017 again after the change."
+  },
+  {
+    "id": "queue-dead-letter",
+    "title": "Message dead-lettered: customer 8812 missing",
+    "kind": "handled-failure",
+    "logShows": "Message 3018 was moved to the dead-letter queue 1 time, after attempt 5 of 5 failed because customer 8812 does not exist.",
+    "cause": "The message refers to customer 8812, who does not exist, so every retry failed the same way. The log does not show whether the customer was deleted or not created yet.",
+    "fix": "Check whether customer 8812 was deleted or its creation is delayed, then replay or discard message 3018. Send messages with a missing customer to the dead-letter queue at once if a retry cannot help, or use longer delays if the customer may arrive later."
+  },
+  {
+    "id": "queue-duplicate-ignored",
+    "title": "Duplicate message skipped",
+    "kind": "expected",
+    "logShows": "One warning: OrderConsumer skipped message 3019 because it was already handled. Just before, the log shows message 3019 handled.",
+    "cause": "The queue delivered message 3019 a second time, and the duplicate check in OrderConsumer skipped it as designed. The log does not show why it was delivered twice; a late or lost acknowledgement is common.",
+    "fix": "No fix is needed; lower this message to Information. If it becomes frequent, check that OrderConsumer acknowledges messages right after handling them."
+  },
+  {
+    "id": "queue-lag",
+    "title": "One consumer cannot keep up with queue",
+    "kind": "handled-failure",
+    "logShows": "A warning was logged 1 time that queue 3020 is 14 minutes behind. It gets 40 messages/s and handles 12 messages/s with 1 consumer.",
+    "cause": "The single consumer handles 12 messages/s while 40 arrive, so the queue grows by about 28 messages every second.",
+    "fix": "Run at least 4 consumers (about 48 messages/s at the current speed), and more to clear the backlog, or raise the concurrency and prefetch of the consumer. Also check what makes one message take about 80 ms."
+  },
+  {
+    "id": "import-decimal-comma",
+    "title": "Price with decimal comma not parsed",
+    "kind": "crash",
+    "logShows": "Import 4001 failed once at line 17 (MUG-1;12,50;4): CsvImporter.Row (line 22) could not read '12,50' as a number.",
+    "cause": "The file writes prices with a decimal comma, while Row parses them with a culture or number style that expects a decimal point.",
+    "fix": "In CsvImporter.Row, parse the price with decimal.TryParse and the supplier's culture, for example one with a decimal comma. Report bad rows with their line number instead of failing the whole import."
+  },
+  {
+    "id": "import-missing-field",
+    "title": "Import line 18 is missing a field",
+    "kind": "crash",
+    "logShows": "Import 4002 failed once on line 18, 'MUG-1;12.50': CsvImporter.Row (line 22) read outside the bounds of an array.",
+    "cause": "Line 18 has only two fields, and CsvImporter.Row reads a further field without checking how many the line has.",
+    "fix": "Add the missing field to line 18 of the file and import again. In CsvImporter.Row, check the number of fields after Split and report the line as invalid if there are too few."
+  },
+  {
+    "id": "import-wrong-separator",
+    "title": "Import line has fewer fields than expected",
+    "kind": "crash",
+    "logShows": "Import 4003 failed once on line 1, 'MUG-1,12.50,4', in CsvImporter.Row (line 22): index was outside the bounds of the array.",
+    "cause": "CsvImporter.Row reads a field that its split did not produce. The line has three comma-separated fields, so Row either splits on another separator, such as a semicolon, or expects a fourth column.",
+    "fix": "Compare the separator and column count used in CsvImporter.Row with the file. Check the number of fields before indexing, and report the line number with the expected format."
+  },
+  {
+    "id": "import-empty-stock",
+    "title": "Empty third field in import line 33",
+    "kind": "crash",
+    "logShows": "Import 4004 failed once on line 33, 'MUG-1;12.50;': CsvImporter.Row (line 22) could not read the empty string '' as a number.",
+    "cause": "Line 33 ends with a semicolon and nothing after it, so the third field is empty, and CsvImporter.Row tries to parse it as a number.",
+    "fix": "Fill in the third value on line 33 of the file and import again. In CsvImporter.Row, use TryParse and report the line and column as invalid, or use a default if the field may be empty."
+  },
+  {
+    "id": "import-renamed-column",
+    "title": "Import file lacks the 'price' column",
+    "kind": "crash",
+    "logShows": "Import 4005 failed once in CsvImporter.Column (line 28): column 'price' was not found; the file has sku;unit_price;stock.",
+    "cause": "The file names its price column 'unit_price', while the importer looks for 'price'. The supplier probably changed the format or uses another one.",
+    "fix": "Accept 'unit_price' as another name for 'price' in CsvImporter.Column or in a column mapping per supplier, after confirming it means the same price. Otherwise ask the supplier for a file with 'price'."
+  },
+  {
+    "id": "import-date-format",
+    "title": "Import date in day/month/year format",
+    "kind": "crash",
+    "logShows": "Import 4006 failed once: CsvImporter.Date (line 31) could not read '18/12/2026' as a date.",
+    "cause": "The file writes dates as day/month/year, while Date parses with a culture or format that expects another order, so 18 is not a valid month.",
+    "fix": "In CsvImporter.Date, use DateTime.TryParseExact with the supplier's format (dd/MM/yyyy) and CultureInfo.InvariantCulture. Report the row and value when it does not match."
+  },
+  {
+    "id": "import-bool-yes",
+    "title": "Import value 'yes' is not a Boolean",
+    "kind": "crash",
+    "logShows": "CsvImporter.Active (line 33) failed on line 5 of import 4007: 'yes' was not recognized as a valid Boolean, 1 time.",
+    "cause": "The file has 'yes' in the active column, and Active parses it as a Boolean, which accepts only 'true' and 'false'.",
+    "fix": "In CsvImporter.Active, map the accepted words (yes/no, 1/0, true/false) to a bool and reject anything else with the line number and value. Agree on the format with the supplier."
+  },
+  {
+    "id": "import-duplicate-sku",
+    "title": "Duplicate product MUG-1 in import",
+    "kind": "crash",
+    "logShows": "CsvImporter.Index (line 35) failed for import 4008: the key MUG-1 was already added, 1 time.",
+    "cause": "The import file has the product MUG-1 on more than one line, and Index builds a dictionary that allows each key only once.",
+    "fix": "In CsvImporter.Index, group the lines by SKU, then either keep the last one or reject the file with the numbers of the duplicate lines. Correct the duplicate MUG-1 in the file."
+  },
+  {
+    "id": "import-discount-range",
+    "title": "Import discount outside the byte range",
+    "kind": "crash",
+    "logShows": "CsvImporter.Discount (line 37) failed on line 12 of import 4009: the value was too large or too small for an unsigned byte, 1 time.",
+    "cause": "The discount on line 12 is a number outside 0 to 255, so it is negative or above 255, and Discount parses it as a byte. The log does not show the value itself.",
+    "fix": "In CsvImporter.Discount, parse with int.TryParse or decimal.TryParse, check the allowed range (for example 0 to 100) and reject the line with a clear message that includes the value. Then correct line 12 of the file."
+  },
+  {
+    "id": "file-not-found",
+    "title": "Supplier inbox folder does not exist",
+    "kind": "crash",
+    "logShows": "SupplierFiles.Read (line 42) failed for import 4010: part of the path 'A:\\var\\shop\\inbox\\acme\\prices.csv' could not be found, 1 time.",
+    "cause": "A folder in the path does not exist on this machine. The path looks like the Linux path /var/shop/inbox/acme resolved against drive A: on Windows, so the inbox folder setting probably does not fit this environment.",
+    "fix": "Set the inbox folder to one that exists in this environment, or create the folder for the supplier 'acme'. In SupplierFiles.Read, check that the folder exists and report a clear missing-file error."
+  },
+  {
+    "id": "file-not-a-zip",
+    "title": "CSV file uploaded as prices.zip",
+    "kind": "crash",
+    "logShows": "Opening upload 4011 failed once: SupplierFiles.CountEntries (line 46) found no zip end record. Just before, the log shows the file prices.zip starting with 'sku;price'.",
+    "cause": "The file is not a zip archive: it is a plain CSV file named prices.zip, as its first bytes show.",
+    "fix": "Before CountEntries, check that the file starts with the zip signature 'PK', and reject others with a clear message or import them as CSV. Ask the supplier to send a real zip or use the .csv extension."
+  },
+  {
+    "id": "file-not-gzip",
+    "title": "Uncompressed download unpacked as gzip",
+    "kind": "crash",
+    "logShows": "Unpacking download 4012 failed once: SupplierFiles.Unzip (line 53) reported an unsupported compression method. Just before, the log says the download's Content-Encoding is identity.",
+    "cause": "The download was not compressed (identity means no encoding), but Unzip treats every download as gzip.",
+    "fix": "Call SupplierFiles.Unzip only when Content-Encoding is gzip or the data starts with the gzip bytes 1F 8B, and otherwise use the bytes as they are. Or let HttpClientHandler.AutomaticDecompression handle it."
+  },
+  {
+    "id": "file-xml-ampersand",
+    "title": "Unescaped ampersand in supplier XML feed",
+    "kind": "crash",
+    "logShows": "SupplierFiles.Title (line 56) could not parse feed 4013: XmlException parsing EntityName at line 1, position 20. Line 1 of the feed holds '<title>Cups & Mugs</title>'. It happened 1 time.",
+    "cause": "The feed has an unescaped '&' in 'Cups & Mugs'. In XML a bare '&' starts an entity, so the feed is not valid XML.",
+    "fix": "Ask the supplier to write '&amp;' or use CDATA. In SupplierFiles.Title, catch XmlException and reject the feed with a clear message, or escape bare ampersands before parsing."
+  },
+  {
+    "id": "file-xml-namespace",
+    "title": "Null value reading the feed title",
+    "kind": "crash",
+    "logShows": "Reading feed 4014 failed once: SupplierFiles.Title (line 56) used a null value.",
+    "cause": "The log does not show why the value was null. Most likely the feed's XML has no title element where Title looks for it, or it uses a different name or XML namespace.",
+    "fix": "Look at the XML of feed 4014 and compare its element names and namespace with line 56. In SupplierFiles.Title, handle a missing element with ?. and report which element the feed lacks."
+  },
+  {
+    "id": "file-wrong-encoding",
+    "title": "Supplier file is not UTF-8",
+    "kind": "crash",
+    "logShows": "Decoding upload 4015 failed once in SupplierFiles.Decode (line 58): byte E9 at index 3 could not be translated to Unicode.",
+    "cause": "The file is not in the encoding Decode expects, which is probably strict UTF-8. Byte E9 is the letter 'é' in Windows-1252 and Latin-1, so the supplier most likely saved the file in one of those.",
+    "fix": "In SupplierFiles.Decode catch DecoderFallbackException and decode with Windows-1252 (register CodePagesEncodingProvider), or refuse the file with a message asking for UTF-8."
+  },
+  {
+    "id": "file-enum-language",
+    "title": "German day name 'Montag' not recognized",
+    "kind": "crash",
+    "logShows": "Reading the delivery day of supplier 4016 failed 1 time: SupplierFiles.Day (line 60) did not find the value 'Montag'.",
+    "cause": "The supplier sends the day in German ('Montag' is Monday), and Day parses it as an enum with English names, such as DayOfWeek.",
+    "fix": "In SupplierFiles.Day, map the day names with the supplier's culture (CultureInfo(\"de-DE\").DateTimeFormat.DayNames), or agree on English names or numbers. Use Enum.TryParse and report an unknown day clearly."
+  },
+  {
+    "id": "file-path-escape",
+    "title": "Upload with path traversal name refused",
+    "kind": "expected",
+    "logShows": "Upload 4017 was refused once by SupplierFiles.SafeName (line 63): the file name '../../appsettings.json' leaves the upload folder. Logged as a warning.",
+    "cause": "The uploaded file's name contains '../', which tries to write outside the upload folder, and the safety check blocked it as designed. Such a name is rarely accidental, so it may be an attack attempt.",
+    "fix": "Keep the check in SupplierFiles.SafeName. Find out which user or address sent upload 4017, and store uploads under a name the server generates."
+  },
+  {
+    "id": "file-stream-closed",
+    "title": "Upload stream closed before second read",
+    "kind": "crash",
+    "logShows": "Reading upload 4018 failed once: SupplierFiles.ReadTwice (line 73) got a stream that was not readable.",
+    "cause": "ReadTwice reads the same stream two times, and the first reader most likely closed it when it was disposed, so the second could not open it.",
+    "fix": "In SupplierFiles.ReadTwice, create the first StreamReader with leaveOpen: true and set stream.Position = 0 before the second read. Or read the content once and reuse it."
+  },
+  {
+    "id": "feed-quantity-text",
+    "title": "Feed quantity is a string, not number",
+    "kind": "crash",
+    "logShows": "Feed.Quantity (line 79) failed for feed 4019: it needs a JSON Number, but the element is a String, 1 time.",
+    "cause": "The feed sends the quantity as text in quotes (such as \"5\"), and Quantity reads it with a method such as GetInt32 that accepts only a JSON number.",
+    "fix": "In Feed.Quantity, check ValueKind and, for a String, parse GetString() with int.TryParse; reject anything else with a clear message. Or ask the supplier to send the quantity as a number."
+  },
+  {
+    "id": "import-rows-skipped",
+    "title": "Discontinued rows without price skipped",
+    "kind": "handled-failure",
+    "logShows": "One warning: import 4020 skipped 42 of 1200 rows. Just before it, the log says 42 rows have status 'discontinued' and an empty price.",
+    "cause": "The 42 skipped rows are discontinued products without a price, and the importer skips rows that have no price. The other 1158 rows were not skipped.",
+    "fix": "Check whether discontinued products should be imported. If yes, allow an empty price for that status and mark the product as discontinued; if no, log these skips at Information level with the reason."
+  },
+  {
+    "id": "job-unknown-name",
+    "title": "Job name 'clean-up' does not match 'cleanup'",
+    "kind": "crash",
+    "logShows": "Run 5001 failed once: JobRunner.Run (line 51) did not find the key 'clean-up' in the dictionary. Just before it, the log says the registered jobs are 'cleanup'.",
+    "cause": "The job name does not match: the run asks for 'clean-up' with a hyphen, but the job is registered as 'cleanup'.",
+    "fix": "Change the name in the schedule to 'cleanup', or register the job as 'clean-up', and use one shared constant for both. In JobRunner.Run, use TryGetValue and report the unknown name with the list of registered jobs."
+  },
+  {
+    "id": "job-lock-held",
+    "title": "Monthly report lock held by worker-2",
+    "kind": "crash",
+    "logShows": "Run 5002 of monthly-report failed once: JobLock.Take (line 17) could not take the lock 'monthly-report' within 5 seconds because worker-2 holds it.",
+    "cause": "worker-2 already holds the lock for the same job, so this run could not start. The log does not show whether worker-2 is still running the report or stopped without releasing the lock.",
+    "fix": "Check whether worker-2 is still running monthly-report; if not, release the lock and give locks an expiry time. If two workers starting the same job is normal, have the job skip the run when JobLock.Take fails instead of logging an error."
+  },
+  {
+    "id": "job-time-zone-id",
+    "title": "Misspelled time zone Europe/Belgrad",
+    "kind": "crash",
+    "logShows": "Planning run 5003 failed once: Calendar.Zone (line 24) did not find the time zone 'Europe/Belgrad'.",
+    "cause": "The time zone ID is misspelled: the correct IANA name is 'Europe/Belgrade'.",
+    "fix": "Correct the zone to 'Europe/Belgrade' in the run's schedule or settings. Check zone IDs with TimeZoneInfo.TryFindSystemTimeZoneById when a schedule is saved."
+  },
+  {
+    "id": "job-dst-gap",
+    "title": "Run planned in skipped daylight-saving hour",
+    "kind": "crash",
+    "logShows": "Planning run 5004 for 2026-03-29 02:30 Europe/Berlin failed once: Calendar.ToUtc (line 26) was given a local time that is invalid in that zone.",
+    "cause": "On 2026-03-29 the clocks in Europe/Berlin jump from 02:00 to 03:00, so 02:30 does not exist that day and cannot be converted to UTC.",
+    "fix": "In Calendar.ToUtc, check TimeZoneInfo.IsInvalidTime before converting and move the time forward by the skipped hour, or schedule the job outside 02:00-03:00. Decide on a rule for ambiguous autumn times as well."
+  },
+  {
+    "id": "job-leap-day",
+    "title": "Renewal from 29 February fails",
+    "kind": "crash",
+    "logShows": "Renewal 5005 of the subscription from 2028-02-29 failed once in Calendar.SameDayNextYear (line 28): the year, month and day describe an un-representable DateTime.",
+    "cause": "SameDayNextYear builds a date from the next year and the same month and day. For 2028-02-29 that is 2029-02-29, which does not exist because 2029 is not a leap year.",
+    "fix": "In Calendar.SameDayNextYear return day.AddYears(1), which gives 28 February in a non-leap year. Add a test for 29 February, then run renewal 5005 again."
+  },
+  {
+    "id": "job-month-end",
+    "title": "Month-end date invalid for November",
+    "kind": "crash",
+    "logShows": "Month-end run 5006 for 2026-11 failed once: Calendar.MonthEnd (line 30) tried to build a date that does not exist.",
+    "cause": "MonthEnd most likely uses a fixed day such as 31 for every month, and November has only 30 days.",
+    "fix": "In Calendar.MonthEnd, take the last day from DateTime.DaysInMonth(year, month) instead of a fixed day. Add tests for 30-day months and February, then rerun 5006."
+  },
+  {
+    "id": "job-negative-delay",
+    "title": "Negative delay for an overdue run",
+    "kind": "crash",
+    "logShows": "Waiting for run 5007 failed once: Calendar.Wait (line 34) was given a delay outside the allowed range. Just before, the log says the run was due at 06:00 and it was 09:15.",
+    "cause": "The due time had already passed, so due time minus now gave a negative delay of 3 hours 15 minutes, which Task.Delay does not accept.",
+    "fix": "In Calendar.Wait or its caller, treat a negative delay as zero and run at once, or plan the next occurrence. Decide which one applies to overdue runs."
+  },
+  {
+    "id": "job-interval-format",
+    "title": "Interval '15m' is not a valid TimeSpan",
+    "kind": "crash",
+    "logShows": "Planning run 5008 failed once: Calendar.Interval (line 36) could not read '15m' as a TimeSpan.",
+    "cause": "The interval is written as '15m', but TimeSpan parsing does not know unit letters and expects a form like '00:15:00'.",
+    "fix": "Change the job's interval value to 00:15:00. If short forms like 15m should work, parse the number and unit in Calendar.Interval, and use TimeSpan.TryParse with a clear error for other values."
+  },
+  {
+    "id": "job-interval-days",
+    "title": "Interval '36:00' is not a valid TimeSpan",
+    "kind": "crash",
+    "logShows": "Planning run 5009 failed once in Calendar.Interval (line 36): the TimeSpan string '36:00' could not be parsed because a component is out of range.",
+    "cause": "The interval '36:00' is meant as 36 hours, but TimeSpan parsing allows hours only up to 23. Longer intervals need a day part.",
+    "fix": "Write the interval as '1.12:00' (1 day and 12 hours). If 'HH:mm' above 24 hours must work, parse the hours and minutes separately in Calendar.Interval, and report a bad value with the setting's name."
+  },
+  {
+    "id": "job-cron-seconds",
+    "title": "Cron schedule has a seconds field",
+    "kind": "crash",
+    "logShows": "Planning run 5010 failed 1 time: Calendar.MinuteOf (line 41) got the schedule '0 15 3 * * *', which has 6 fields where 5 are expected.",
+    "cause": "The schedule is written in the cron format with a seconds field first, but Calendar supports only the 5-field format that starts with minutes.",
+    "fix": "Change the schedule to '15 3 * * *' (03:15 every day). Check schedules when they are saved or at startup, or support the 6-field format in Calendar."
+  },
+  {
+    "id": "job-one-of-many",
+    "title": "Customer export folder is read-only",
+    "kind": "crash",
+    "logShows": "Nightly run 5011 failed once: 1 of 3 jobs failed. ExportCustomers (line 190) was denied access to /mnt/exports/customers.csv because the file system is read-only.",
+    "cause": "The volume at /mnt/exports is mounted read-only, so ExportCustomers cannot write customers.csv. The log does not show whether it was mounted that way on purpose or went read-only after a disk error.",
+    "fix": "Check the mount of /mnt/exports (mount options or the container's volume setting) and make it writable, or point the export to a writable folder. Then run ExportCustomers again."
+  },
+  {
+    "id": "job-time-limit",
+    "title": "Run stopped by its 1 s limit",
+    "kind": "expected",
+    "logShows": "Run 5012 failed after 1 s: JobRunner.StopAfter (line 70) threw OperationCanceledException, 1 time. The run had started with a limit of 1 s.",
+    "cause": "The run reached its 1 s limit and was cancelled by it. The job needs more time than the limit allows.",
+    "fix": "Raise the limit passed to JobRunner.StopAfter if 1 s is too short for this job, or make the job faster. In StopAfter, turn a cancellation by the limit into a TimeoutException, so that it differs from an app shutdown."
+  },
+  {
+    "id": "job-shutdown",
+    "title": "Job cancelled by application shutdown",
+    "kind": "expected",
+    "logShows": "Run 5013 was cancelled once in JobRunner.StopAfter (line 70) with an OperationCanceledException. Just before it, the log says the application is shutting down and cancelling run 5013.",
+    "cause": "The application was shutting down and cancelled the running job through its stopping token, as designed.",
+    "fix": "No code fix is needed. Make sure the job runs again or continues after the restart, and log a cancel during shutdown at Information level."
+  },
+  {
+    "id": "job-batch-size-zero",
+    "title": "Jobs:BatchSize is not set",
+    "kind": "crash",
+    "logShows": "Run 5014 failed once in JobRunner.Batch (line 73): the argument 'size' was out of range. Just before, the log says Jobs:BatchSize is not set, using 0.",
+    "cause": "The setting Jobs:BatchSize is missing, so the app used 0, and a batch size of 0 is not valid.",
+    "fix": "Set Jobs:BatchSize to a positive number, such as 100. Give it a sensible default in code, and validate at startup that it is at least 1."
+  },
+  {
+    "id": "job-category-loop",
+    "title": "Likely cycle in the category tree",
+    "kind": "crash",
+    "logShows": "Building the category tree in run 5015 failed 1 time: JobRunner.Tree (line 75) stopped because the tree is deeper than 300 levels at category 72.",
+    "cause": "Most likely the category data has a cycle: category 72 is, directly or through others, its own ancestor, so the recursion never ends and the depth guard stops it. The log does not show the parent links that would confirm it.",
+    "fix": "Follow the parent ids from category 72 and correct the one that closes the loop. In JobRunner.Tree, keep a set of visited ids to report a cycle, and refuse a parent that is a descendant when a category is saved."
+  },
+  {
+    "id": "job-release-twice",
+    "title": "Semaphore released more often than entered",
+    "kind": "crash",
+    "logShows": "Worker.Leave (line 84) threw SemaphoreFullException while run 5016 was finishing: the release would exceed the semaphore's maximum count, 1 time.",
+    "cause": "Worker.Leave released the semaphore more times than it was entered: either it ran twice for one run, or it ran for a run that never got a slot. The log does not show which.",
+    "fix": "Call Worker.Leave exactly once per successful enter: put the wait before the try and the release in its finally. Check the paths that finish a run for a second Leave call."
+  },
+  {
+    "id": "job-disposed-worker",
+    "title": "Shared worker disposed by the previous run",
+    "kind": "crash",
+    "logShows": "Run 5017 failed once while starting, in Worker.Enter (line 82): the SemaphoreSlim was already disposed. Just before, the previous run ended and disposed the shared worker.",
+    "cause": "The worker is shared between runs, but the previous run disposed it when it ended, so run 5017 tried to use a disposed semaphore.",
+    "fix": "Do not dispose the shared Worker at the end of a run: remove the using or Dispose call there and let the app dispose it at shutdown, or create a new Worker for each run."
+  },
+  {
+    "id": "job-overlap-skipped",
+    "title": "Run skipped, previous one still running",
+    "kind": "expected",
+    "logShows": "One warning: run 5018 was skipped because the previous run is still in progress and overlapping runs are turned off.",
+    "cause": "The previous run had not finished when run 5018 was due, and the no-overlap setting skipped it as designed. The log does not show why the previous run took so long.",
+    "fix": "No fix is needed for a single skip. If it repeats, compare the job's duration with its interval, then speed up the job or schedule it less often, and check that the previous run is not stuck."
+  },
+  {
+    "id": "job-late-start",
+    "title": "Run delayed, image-export used all slots",
+    "kind": "handled-failure",
+    "logShows": "Run 5019 started 26 minutes late, once. Just before, it was waiting for a worker slot while image-export used 4 of 4.",
+    "cause": "image-export occupied all four worker slots, so run 5019 had to wait until one was free.",
+    "fix": "Limit how many slots image-export may use at once, or give it its own queue. Otherwise raise the JobRunner's worker count or move image-export to a quieter time."
+  },
+  {
+    "id": "job-retry-succeeded",
+    "title": "Run succeeded after one 503 retry",
+    "kind": "handled-failure",
+    "logShows": "Run 5020 succeeded on attempt 2, after attempt 1 got 503 from reports.internal. Logged once.",
+    "cause": "reports.internal was briefly unavailable (503) and the retry recovered from it. The log does not show why it was unavailable.",
+    "fix": "Nothing is needed for this run. If it repeats, check the health and restarts of reports.internal around these times and keep the retry with a backoff."
+  },
+  {
+    "id": "start-service-not-registered",
+    "title": "IPriceList is not registered",
+    "kind": "crash",
+    "logShows": "Creating the cart failed 1 time: the service IPriceList could not be resolved while activating CartService.",
+    "cause": "CartService needs IPriceList in its constructor, and no implementation of IPriceList is registered in the dependency injection container.",
+    "fix": "Register it at startup, for example builder.Services.AddScoped<IPriceList, YourPriceList>(). Turn on ValidateOnBuild in the service provider options so that a missing registration fails at startup."
+  },
+  {
+    "id": "start-nested-dependency",
+    "title": "IClock is not registered for PriceList",
+    "kind": "crash",
+    "logShows": "Creating the cart failed once (Startup.cs line 104): the service 'Shop.Startup.IClock' could not be resolved while activating 'Shop.Startup.PriceList'.",
+    "cause": "PriceList takes an IClock in its constructor, but no implementation of IClock is registered in the dependency injection container.",
+    "fix": "Register IClock at startup, for example services.AddSingleton<IClock, SystemClock>() with your own implementation. Turn on ValidateOnBuild in the service provider options so a missing registration is found at startup."
+  },
+  {
+    "id": "start-scoped-in-singleton",
+    "title": "Singleton AuditLog uses scoped RequestContext",
+    "kind": "crash",
+    "logShows": "Creating the audit log failed once (Startup.cs line 107): the singleton 'Shop.Startup.AuditLog' cannot consume the scoped service 'Shop.Startup.RequestContext'.",
+    "cause": "AuditLog is registered as a singleton but takes RequestContext, which lives for one request only, in its constructor. The container refuses this because the singleton would keep one request's data forever.",
+    "fix": "Register AuditLog with AddScoped instead of AddSingleton. If it must stay a singleton, inject IServiceScopeFactory or pass the RequestContext as a method parameter."
+  },
+  {
+    "id": "start-circular",
+    "title": "Ping and Pong depend on each other",
+    "kind": "crash",
+    "logShows": "Starting the health check failed once (Startup.cs line 109): circular dependency Shop.Startup.Ping -> Shop.Startup.Pong -> Shop.Startup.Ping.",
+    "cause": "Ping needs Pong in its constructor and Pong needs Ping, so the service container cannot create either.",
+    "fix": "Remove one direction: move what both need into a third service that Ping and Pong take. Set ValidateOnBuild to true in the service provider options to catch this at build time of the container."
+  },
+  {
+    "id": "start-setting-missing",
+    "title": "Connection string Shop is missing",
+    "kind": "crash",
+    "logShows": "Application startup failed 1 time: Settings.Get (line 47) reported that the setting 'ConnectionStrings:Shop' is missing.",
+    "cause": "The connection string 'ConnectionStrings:Shop' is not set in the configuration this environment loads.",
+    "fix": "Set ConnectionStrings:Shop through the environment variable ConnectionStrings__Shop, user secrets or the appsettings file of this environment. Check that ASPNETCORE_ENVIRONMENT selects the file you expect."
+  },
+  {
+    "id": "start-number-with-unit",
+    "title": "Http:TimeoutSeconds is not a number",
+    "kind": "crash",
+    "logShows": "Startup of server 6001 failed once in Settings.Number (line 49): the input string '30s' was not in a correct format. Just before, the log shows Http:TimeoutSeconds = 30s.",
+    "cause": "The setting Http:TimeoutSeconds is '30s', but Settings.Number parses it as a plain number, so the unit suffix breaks the parsing.",
+    "fix": "Set Http:TimeoutSeconds to 30. In Settings.Number use int.TryParse and throw an error that names the setting and its value."
+  },
+  {
+    "id": "start-address-without-scheme",
+    "title": "Catalog:Url is missing its scheme",
+    "kind": "crash",
+    "logShows": "Startup of server 6002 failed once: Settings.Address (line 51) could not read a setting as a URI. Just before, the log shows Catalog:Url = catalog.internal/api.",
+    "cause": "Catalog:Url has no scheme, so 'catalog.internal/api' is not a valid absolute URI.",
+    "fix": "Set Catalog:Url to a full address such as https://catalog.internal/api, with the scheme the service uses. In Settings.Address, use Uri.TryCreate with UriKind.Absolute and name the setting in the error."
+  },
+  {
+    "id": "start-environment-variable",
+    "title": "Startup fails on missing environment value",
+    "kind": "crash",
+    "logShows": "Application startup failed once with a NullReferenceException in Settings.FromEnvironment (line 53).",
+    "cause": "Most likely an environment variable that the app needs is not set, so FromEnvironment got null and used it without a check. The log does not show why the value was null or which variable was read.",
+    "fix": "In Settings.FromEnvironment, check the result of Environment.GetEnvironmentVariable and throw an error that names the missing variable. Then check that all variables the app reads at startup are set on this server."
+  },
+  {
+    "id": "start-json-comma",
+    "title": "Trailing comma in appsettings.json",
+    "kind": "crash",
+    "logShows": "Settings.Read (line 55) failed once while reading appsettings.json: the JSON object has a trailing comma at the end, reported at LineNumber 2, byte 0.",
+    "cause": "appsettings.json has a comma after the last property of an object, just before the closing brace. The JSON reader used by Settings.Read does not allow trailing commas.",
+    "fix": "Remove the comma after the last property, just before the brace at LineNumber 2 (counted from 0, so the third line). If trailing commas should be accepted, set AllowTrailingCommas = true in the options used by Settings.Read."
+  },
+  {
+    "id": "start-json-backslash",
+    "title": "Unescaped backslash in appsettings.json",
+    "kind": "crash",
+    "logShows": "Settings.Read (line 55) failed once while reading appsettings.json: 'd' is an invalid escapable character within a JSON string, at LineNumber 0, byte 15.",
+    "cause": "A string in appsettings.json has a single backslash followed by 'd', which is not a valid JSON escape. This is probably a Windows path written with single backslashes.",
+    "fix": "On the first line of appsettings.json, near byte 15, write the backslash twice (\\\\d) or use forward slashes in the path."
+  },
+  {
+    "id": "start-out-of-range",
+    "title": "Pool:Size 500 is above the limit",
+    "kind": "crash",
+    "logShows": "Application startup failed once: Settings.CheckRange (line 61) found 'Pool:Size' set to 500, while it must be between 1 and 200.",
+    "cause": "The setting Pool:Size is 500, above the allowed maximum of 200, so the startup check stopped the app.",
+    "fix": "Set Pool:Size to a value from 1 to 200 in the configuration of this environment and restart. If 500 is really needed, raise the maximum passed to Settings.CheckRange after checking what the database allows."
+  },
+  {
+    "id": "start-port-in-use",
+    "title": "Port 8080 is already in use",
+    "kind": "crash",
+    "logShows": "Application startup failed 1 time: Server.Listen (line 68) could not bind to http://0.0.0.0:8080 because the address is already in use (socket error 10048).",
+    "cause": "Another process already listens on port 8080, perhaps an earlier instance of this app that is still running. The log does not show which process it is.",
+    "fix": "Find the process with netstat -ano | findstr :8080 and stop it, or give this app another port through ASPNETCORE_URLS or the Kestrel endpoint settings."
+  },
+  {
+    "id": "start-port-denied",
+    "title": "No permission to listen on port 80",
+    "kind": "crash",
+    "logShows": "Application startup failed once in Server.Listen (line 68): binding to http://0.0.0.0:80 failed with socket error 10013, access forbidden by its access permissions.",
+    "cause": "Windows refused the app access to port 80. The log does not show why: the port may be reserved or held exclusively by another service such as IIS (http.sys), or the account may lack the right to use it.",
+    "fix": "Check who holds port 80 with 'netstat -ano' and the reserved ranges with 'netsh interface ipv4 show excludedportrange protocol=tcp'. Free the port, or set the server's URL (ASPNETCORE_URLS) to another port such as 8080."
+  },
+  {
+    "id": "start-assembly-missing",
+    "title": "Loyalty plugin assembly not found",
+    "kind": "crash",
+    "logShows": "Loading the plugins failed once: Server.LoadPlugin (line 70) could not find the assembly 'Shop.Plugins.Loyalty', version 2.1.0.0.",
+    "cause": "The file Shop.Plugins.Loyalty.dll is not in the folder where the app looks for it, probably because it was not deployed with the app. The log does not show whether the plugin is missing or the configured name is wrong.",
+    "fix": "Check that Shop.Plugins.Loyalty.dll version 2.1.0.0 is in the app's folder on the server, and add it to the publish output. If the plugin is not used any more, remove it from the plugin list; in Server.LoadPlugin, report the missing plugin by name."
+  },
+  {
+    "id": "start-type-renamed",
+    "title": "Configured clock type does not exist",
+    "kind": "crash",
+    "logShows": "Creating the configured clock failed once: Server.Create (line 72) could not resolve the type Shop.Startup.UtcClock in the assembly SampleGen.",
+    "cause": "The configured type name points to a class that does not exist in that assembly: it is misspelled, or the class was renamed, moved or removed.",
+    "fix": "Correct the clock's type name in the configuration to an existing class, with its full namespace and assembly. Check the configured types at startup and name the setting in the error, or choose the clock through dependency injection instead of a type name."
+  },
+  {
+    "id": "start-no-empty-constructor",
+    "title": "PriceList has no parameterless constructor",
+    "kind": "crash",
+    "logShows": "Creating the configured price list failed once: Server.Create (line 72) could not create 'Shop.Startup.PriceList' because it has no parameterless constructor.",
+    "cause": "Server.Create makes the type by its name with a call that needs an empty constructor, such as Activator.CreateInstance, but PriceList only has a constructor with parameters.",
+    "fix": "In Server.Create, use ActivatorUtilities.CreateInstance(serviceProvider, type) so the constructor parameters come from dependency injection, or resolve PriceList from the container. Adding a parameterless constructor works only if PriceList can do without its dependencies."
+  },
+  {
+    "id": "start-unknown-flag",
+    "title": "Feature flag new-checkout is not defined",
+    "kind": "crash",
+    "logShows": "FeatureFlags.IsOn (line 77) did not find the flag 'new-checkout' while reading the feature flags, 1 time.",
+    "cause": "The log does not show why 'new-checkout' is missing: it may not be defined in this environment's configuration, or its name may differ. IsOn throws for an unknown flag instead of treating it as off.",
+    "fix": "Add 'new-checkout' to the feature flag settings of this environment. In FeatureFlags.IsOn, use TryGetValue, return false for an unknown flag and log a warning."
+  },
+  {
+    "id": "start-development-mode",
+    "title": "Production server runs in Development mode",
+    "kind": "handled-failure",
+    "logShows": "One warning: server 6018 shows detailed error pages to visitors. Just before it, server 6018 (shop-prod) logged ASPNETCORE_ENVIRONMENT=Development.",
+    "cause": "The server shop-prod runs with ASPNETCORE_ENVIRONMENT=Development, so the app turns on the developer error pages that expose internal details.",
+    "fix": "Set ASPNETCORE_ENVIRONMENT=Production on shop-prod and restart the app. Check the deployment script or service definition that sets the variable, so it does not come back."
+  },
+  {
+    "id": "start-default-used",
+    "title": "Cache:Minutes not set, default used",
+    "kind": "expected",
+    "logShows": "Settings warned 1 time that Cache:Minutes is not set and the default of 5 minutes is used.",
+    "cause": "The configuration has no value for Cache:Minutes, so the code uses its default on purpose.",
+    "fix": "Set Cache:Minutes in appsettings.json or the environment (Cache__Minutes) if 5 minutes is not right. If the default is fine, set it explicitly or lower the message to Information."
+  },
+  {
+    "id": "start-certificate-soon",
+    "title": "Certificate expires in 12 days",
+    "kind": "expected",
+    "logShows": "A warning was logged 1 time that the certificate for shop.example.com expires in 12 days; the warning starts at 14 days.",
+    "cause": "The certificate is close to its end date and has not been renewed, so the check warns as designed. The log does not show whether automatic renewal is set up.",
+    "fix": "Renew the certificate for shop.example.com within 12 days and install it on the server. If renewal is automatic, check why it has not run yet."
+  },
+  {
+    "id": "ship-no-address",
+    "title": "Null value when reading parcel city",
+    "kind": "crash",
+    "logShows": "Tracking parcel 7001 failed once with a NullReferenceException in ShippingService.City (line 45).",
+    "cause": "The log does not show why a value was null in ShippingService.City. The carrier's answer for this parcel may have no address or city, or the parcel was not found.",
+    "fix": "Check the carrier's response for parcel 7001 and which value is read at Integrations.cs line 45. Handle a missing parcel, address or city in ShippingService.City and show 'location unknown' instead of failing."
+  },
+  {
+    "id": "ship-no-weight",
+    "title": "Parcel weight read before it was weighed",
+    "kind": "crash",
+    "logShows": "Reading the weight of parcel 7002 failed once in ShippingService.Weight (line 47): nullable object must have a value. Just before, the log says the carrier has not weighed the parcel yet.",
+    "cause": "The carrier has not weighed parcel 7002, so its weight is null, and ShippingService.Weight reads .Value without checking.",
+    "fix": "In ShippingService.Weight check HasValue and return a nullable weight or a 'not weighed yet' result, and let the endpoint show that state."
+  },
+  {
+    "id": "ship-new-state",
+    "title": "ParcelState lacks carrier state ReturnedToSender",
+    "kind": "crash",
+    "logShows": "Tracking parcel 7003 failed 1 time: CarrierClient.Get (line 39) could not convert the JSON value at $.state to ParcelState. The carrier's state was ReturnedToSender.",
+    "cause": "The carrier sent the state 'ReturnedToSender', which the ParcelState enum does not have, so the JSON could not be read.",
+    "fix": "Add ReturnedToSender to ParcelState and handle it in ShippingService.Parcel. Map unknown states to an Unknown value with a custom converter, so that a new carrier state does not break tracking."
+  },
+  {
+    "id": "ship-object-not-list",
+    "title": "Carrier's rates are not a JSON array",
+    "kind": "crash",
+    "logShows": "Loading the rates failed once in CarrierClient.Get (line 39), called by ShippingService.Rates: the JSON could not be converted to Rate[], at path $, byte 1.",
+    "cause": "The carrier's response does not start with an array. It is probably an object, such as a wrapper around the list or an error body, while ShippingService.Rates expects Rate[] directly. The log does not show the response itself.",
+    "fix": "Log the start of the response body in CarrierClient.Get and compare it with the carrier's documentation. If the list is wrapped, deserialize to a type with a property for the rates; if it is an error, handle that first."
+  },
+  {
+    "id": "ship-parcel-unknown",
+    "title": "Carrier does not know parcel P7005",
+    "kind": "crash",
+    "logShows": "Tracking parcel 7005 failed once in CarrierClient.Get (line 36): GET /parcels/P7005 returned 404, parcel not found.",
+    "cause": "The carrier does not know parcel P7005. The log does not show why: it may never have been registered, have been removed, or have another number at the carrier.",
+    "fix": "Check whether parcel 7005 was booked with this carrier and under which number. In ShippingService.Parcel handle 404 as 'parcel not found' instead of letting the exception through."
+  },
+  {
+    "id": "ship-bad-postcode",
+    "title": "Carrier rejected a 4-digit postcode",
+    "kind": "crash",
+    "logShows": "Creating parcel 7006 failed once in CarrierClient.Get (line 36): the carrier returned 422 with the error that postcode '1100' must have 5 digits for RS.",
+    "cause": "The address has the postcode '1100', which has 4 digits, while the carrier requires 5 for Serbia (RS). The app sent it without checking.",
+    "fix": "Correct the postcode for parcel 7006. Validate the postcode per country (5 digits for RS) when the address is entered, and show the carrier's 422 message to the user instead of failing."
+  },
+  {
+    "id": "ship-forbidden",
+    "title": "Carrier token lacks labels:write scope",
+    "kind": "crash",
+    "logShows": "Creating the label for parcel 7007 failed once: CarrierClient.Get (line 36) got 403 Forbidden for GET /parcels/P7007 with the body \"scope labels:write required\".",
+    "cause": "The credentials the app uses for the carrier API do not have the labels:write scope, so the carrier refused the call.",
+    "fix": "Grant labels:write to the app's carrier API client or token, or request that scope when CarrierClient gets its token. Then retry the label for parcel 7007."
+  },
+  {
+    "id": "ship-maintenance",
+    "title": "Carrier API down for planned maintenance",
+    "kind": "crash",
+    "logShows": "Tracking parcel 7008 failed once: CarrierClient.Get (line 36) got 503 for GET /parcels/P7008 with the text \"planned maintenance until 04:00\".",
+    "cause": "The carrier's API was down for planned maintenance until 04:00.",
+    "fix": "Try again after 04:00. In ShippingService.Parcel, handle 503 by showing the last known status or a \"tracking unavailable\" message, and retry later using Retry-After if the carrier sends it."
+  },
+  {
+    "id": "ship-old-version",
+    "title": "Carrier API v1 was retired",
+    "kind": "crash",
+    "logShows": "Loading the shipping rates failed once: CarrierClient.Get (line 36), called by ShippingService.Rates, got 410 (Gone) for GET /rates, saying API v1 was retired on 2026-12-01 and to use /v2.",
+    "cause": "The app still calls v1 of the carrier's API, which the carrier switched off on 2026-12-01. Every call for rates will fail until the app uses v2.",
+    "fix": "Change the carrier base address or path used by CarrierClient to /v2. Check the v2 documentation for changes in the rates response and update the types used by ShippingService.Rates."
+  },
+  {
+    "id": "ship-two-rates",
+    "title": "Two carrier rates for one country",
+    "kind": "crash",
+    "logShows": "Quote 7010 for RS failed 1 time: ShippingService.Price (line 53) found more than one matching element. The carrier had returned 2 rates for RS.",
+    "cause": "Price uses Single or SingleOrDefault to find the rate for a country, but the carrier returned 2 rates for RS.",
+    "fix": "In ShippingService.Price, choose on purpose among several rates, for example Where(country matches) then MinBy(price), or match on the service level as well as the country."
+  },
+  {
+    "id": "ship-country-not-served",
+    "title": "No shipping rate for country IS",
+    "kind": "crash",
+    "logShows": "Quote 7011 for IS failed once in ShippingService.Price (line 53): 'Sequence contains no matching element'.",
+    "cause": "ShippingService.Price looks for the rate of the country with a call that throws when nothing matches, and there is no rate for IS (Iceland). The log does not show whether the country is not served or its rate is missing by mistake.",
+    "fix": "In ShippingService.Price use FirstOrDefault and return 'no shipping to this country' when it is null. Add a rate for IS if the shop delivers there."
+  },
+  {
+    "id": "ship-no-rates",
+    "title": "Carrier returned no rates for quote",
+    "kind": "crash",
+    "logShows": "ShippingService.Cheapest (line 55) failed for quote 7012 because the carrier returned no rates, 1 time.",
+    "cause": "The carrier's answer held no rates, so there was nothing to choose the cheapest from. The log does not show why the carrier returned none: the destination, weight or account may not be covered.",
+    "fix": "Log the request and the carrier's response for quote 7012 and check the destination and parcel data. In ShippingService.Cheapest, treat an empty list as 'no shipping available' and return that instead of throwing."
+  },
+  {
+    "id": "hook-wrong-secret",
+    "title": "Webhook secret outdated after rotation",
+    "kind": "handled-failure",
+    "logShows": "WebhookReceiver.Verify (line 65) rejected webhook 7013 because the signature does not match the body, 1 time. The webhook is signed with secret version 4, and version 3 is configured.",
+    "cause": "The sender has moved to secret version 4, but the app still checks with version 3, so the signatures cannot match.",
+    "fix": "Put secret version 4 in the webhook secret setting. During rotation, let WebhookReceiver.Verify accept both the current and the previous secret, then ask the sender to resend the rejected webhooks."
+  },
+  {
+    "id": "hook-too-old",
+    "title": "Webhook refused, older than 5 minutes",
+    "kind": "expected",
+    "logShows": "Webhook 7014 was refused once: WebhookReceiver.CheckAge (line 73) found it 48 minutes old, with a limit of 5 minutes.",
+    "cause": "The webhook arrived long after it was sent, so the age check refused it as designed to block replayed messages. The log does not show why it was late: a delayed retry by the sender, a replay or a wrong clock are possible.",
+    "fix": "Check in the sender's delivery log when webhook 7014 was sent and retried, and compare the clocks of both servers. If late retries are normal, have the sender sign each retry with a new time, or fetch the missed event from its API."
+  },
+  {
+    "id": "net-reset",
+    "title": "Connection closed during label download",
+    "kind": "crash",
+    "logShows": "Downloading label 7015 failed once in Transport.Call (line 80): the remote host forcibly closed the connection (socket error 10054) while the content was being read.",
+    "cause": "The other side, or a proxy or firewall in between, closed the connection in the middle of the download. The log does not show why.",
+    "fix": "Retry the label download in or around Transport.Call with a short backoff, because it is a read and safe to repeat. If it keeps happening, ask the carrier and check proxies for limits on size or time."
+  },
+  {
+    "id": "net-no-route",
+    "title": "No network route to the warehouse",
+    "kind": "crash",
+    "logShows": "Calling the warehouse for parcel 7016 failed once: Transport.Call (line 80) could not reach the network of 10.20.0.7:8443 (socket error 10051).",
+    "cause": "This machine has no working route to the private address 10.20.0.7. The log does not show why; a VPN, network adapter or route may be down.",
+    "fix": "Check the VPN or site link and the routing table on the app's server, and test 10.20.0.7:8443 from there. Once it is back, retry parcel 7016, and add a retry with backoff around Transport.Call."
+  },
+  {
+    "id": "net-name-mismatch",
+    "title": "Warehouse certificate does not match host name",
+    "kind": "crash",
+    "logShows": "Calling the warehouse for parcel 7017 failed once in Transport.Call (line 80): the SSL connection could not be established, RemoteCertificateNameMismatch.",
+    "cause": "The host name the app calls is not among the names in the certificate the warehouse server presents. Either the configured address is wrong (an IP, alias or old name) or the server has the wrong certificate.",
+    "fix": "Compare the host in the warehouse URL with the certificate's subject alternative names, then correct the URL or have the warehouse install a certificate for that name. Do not switch off certificate validation."
+  },
+  {
+    "id": "net-proxy-login",
+    "title": "Proxy requires authentication",
+    "kind": "crash",
+    "logShows": "Tracking parcel 7018 failed once in Transport.Call (line 80): the tunnel request to the proxy http://proxy.corp:3128/ failed with status code 407.",
+    "cause": "The company proxy requires authentication (407), and the app sent no credentials or wrong ones. The request never reached the carrier.",
+    "fix": "Set the proxy credentials on the HttpClientHandler that Transport uses (Proxy.Credentials or DefaultProxyCredentials), or have the proxy allow this server or the carrier's host without a login."
+  },
+  {
+    "id": "ship-fallback-carrier",
+    "title": "FastShip timed out, PostEU used instead",
+    "kind": "handled-failure",
+    "logShows": "One warning: parcel 7019 was booked with the second carrier PostEU. Just before, FastShip gave no answer within 3 s.",
+    "cause": "FastShip did not answer within the 3 second limit, so ShippingService fell back to PostEU. The log does not show why FastShip was slow.",
+    "fix": "Nothing is needed for this parcel. Count how often the fallback happens, and check FastShip's status or the 3 s timeout if it becomes frequent. Make sure the timed-out FastShip request did not also create a booking."
+  },
+  {
+    "id": "ship-address-corrected",
+    "title": "Parcel city corrected to match postcode",
+    "kind": "expected",
+    "logShows": "The address check corrected parcel 7020 once: the city 'Beograd' does not match postcode 21000, so it used 'Novi Sad'.",
+    "cause": "The address was entered with a city and postcode that do not belong together, and the address check replaced the city as designed.",
+    "fix": "No code fix is needed. Confirm the address of parcel 7020 with the customer, since the postcode could be the wrong part, and consider checking city and postcode at checkout."
+  },
+  {
+    "id": "report-growth-zero",
+    "title": "Growth divides by zero previous sales",
+    "kind": "crash",
+    "logShows": "Report 8001 failed once: SalesReport.Growth (line 25) divided by zero. Just before it, the report logged sales 420 and month before 0.",
+    "cause": "The month before had sales of 0, and SalesReport.Growth divides by that value without checking it.",
+    "fix": "In SalesReport.Growth, return null or 'no comparison' when before is 0, and show that in the report instead of a percentage."
+  },
+  {
+    "id": "report-empty-average",
+    "title": "Average of region without sales",
+    "kind": "crash",
+    "logShows": "The average for region West failed 1 time: SalesReport.Average (line 27) got a sequence with no elements.",
+    "cause": "The report has no sales for the region West, and Enumerable.Average throws on an empty sequence of non-nullable numbers.",
+    "fix": "In SalesReport.Average, handle an empty region: use DefaultIfEmpty(0).Average(), or average a nullable value and show 'no data' for null. Check the region name if West should have sales."
+  },
+  {
+    "id": "report-empty-year",
+    "title": "No sales found for 2019",
+    "kind": "crash",
+    "logShows": "The best sale of 2019 failed once: SalesReport.Best (line 29) threw 'Sequence contains no elements'.",
+    "cause": "There are no sales for 2019 in the data, and SalesReport.Best uses a call that needs at least one element, such as First or Max.",
+    "fix": "In SalesReport.Best, use FirstOrDefault or MaxBy and handle the empty result. Return 'no sales for this year' from the endpoint instead of an error."
+  },
+  {
+    "id": "report-rank-from-one",
+    "title": "Sales rank outside the report's rows",
+    "kind": "crash",
+    "logShows": "GET /reports/sales/rank/2 failed once: SalesReport.ByRank (line 31) read an index outside the bounds of the list.",
+    "cause": "ByRank uses the requested rank as an index without checking it against the number of rows, and rank 2 is past the end. The log does not show how many rows the report had, or whether the rank is converted from 1-based to a 0-based index.",
+    "fix": "In SalesReport.ByRank, check the rank against the list's Count and return 404 when it is out of range. Also check that a 1-based rank is read as index rank - 1."
+  },
+  {
+    "id": "report-region-case",
+    "title": "No sale found for region north",
+    "kind": "crash",
+    "logShows": "SalesReport.Last (line 33) failed once for region north: 'Sequence contains no matching element'.",
+    "cause": "SalesReport.Last searches the sales for the region with a call that throws when nothing matches, and no sale matched 'north'. The log does not show whether the region has no sales yet or its name is stored differently.",
+    "fix": "In SalesReport.Last use LastOrDefault (or FirstOrDefault on a descending order) and return 'no sales' when it is null. Check how 'north' is spelled in the sales data."
+  },
+  {
+    "id": "report-percent-of-nothing",
+    "title": "Percent divides by a zero total",
+    "kind": "crash",
+    "logShows": "The share of returns failed 1 time for 0 of 0: SalesReport.Percent (line 35) divided by zero.",
+    "cause": "The total was 0, so there was nothing to take a share of, and Percent divides by the total without checking it.",
+    "fix": "In SalesReport.Percent, return 0 or null ('no data') when total is 0, before dividing."
+  },
+  {
+    "id": "report-cell-number",
+    "title": "Report cell casts a number to string",
+    "kind": "crash",
+    "logShows": "Exporting report 8007 failed once in SalesReport.Cell (line 37): an Int32 could not be cast to String.",
+    "cause": "SalesReport.Cell casts every value to string, but this report has a cell that holds an integer.",
+    "fix": "In SalesReport.Cell replace the cast with Convert.ToString(value, CultureInfo.InvariantCulture), which also handles null."
+  },
+  {
+    "id": "report-read-only",
+    "title": "AddNote adds to a read-only collection",
+    "kind": "crash",
+    "logShows": "SalesReport.AddNote (line 39) failed for report 8008: Add was called on a read-only array, which threw NotSupportedException, 1 time.",
+    "cause": "The notes collection is a compiler-made read-only array, which a collection expression such as [..] creates for a read-only type. AddNote uses it as an ICollection and calls Add, which it does not support.",
+    "fix": "Keep the notes in SalesReport as a List<string> (for example private readonly List<string> _notes = []), add to that list in AddNote, and expose it as IReadOnlyList<string>."
+  },
+  {
+    "id": "report-unknown-culture",
+    "title": "Invalid culture name 'serbian'",
+    "kind": "crash",
+    "logShows": "Formatting report 8009 failed once: SalesReport.Format (line 41) was given 'serbian', which is not a valid culture identifier.",
+    "cause": "The culture was given as a language name instead of a culture code such as 'sr-Latn-RS'. The log does not show whether it came from a setting, a user profile or the request.",
+    "fix": "Find where 'serbian' is set and replace it with 'sr-Latn-RS' or 'sr-Cyrl-RS'. Validate culture names when they are saved, and fall back to a default in SalesReport.Format."
+  },
+  {
+    "id": "report-short-name",
+    "title": "ShortName fails on short names",
+    "kind": "crash",
+    "logShows": "Exporting report 8010 failed once: SalesReport.ShortName (line 43) used a startIndex larger than the length of the string.",
+    "cause": "ShortName cuts the name at a fixed length without checking it, and a name in this report is shorter than that length.",
+    "fix": "In SalesReport.ShortName, return the name unchanged when name.Length <= length, and cut it only when it is longer. Add a test with a short and an empty name."
+  },
+  {
+    "id": "report-negative-bar",
+    "title": "Negative bar width in report chart",
+    "kind": "crash",
+    "logShows": "SalesReport.Bar (line 45) failed while drawing the chart of report 8011: count was -4 and must not be negative, 1 time.",
+    "cause": "Bar got the width -4 and used it as a character count. The log does not show why the width is negative: a negative sales value, such as refunds, or the scaling may give it.",
+    "fix": "Check how the width passed to SalesReport.Bar is calculated for report 8011. In Bar, limit it with Math.Max(0, width), or draw negative values in their own way."
+  },
+  {
+    "id": "report-json-cycle",
+    "title": "Category tree has a JSON cycle",
+    "kind": "crash",
+    "logShows": "GET /reports/categories failed once in SalesReport.Tree (line 47): the JSON serializer detected a possible object cycle, with the path repeating Children.Parent.",
+    "cause": "Each category node has Children, and each child points back to its Parent, so the serializer goes round between the two until it passes the maximum depth of 64.",
+    "fix": "Put [JsonIgnore] on Node.Parent, or have SalesReport.Tree serialize a DTO that has only the name and children. Setting ReferenceHandler.IgnoreCycles in the JsonSerializerOptions also works."
+  },
+  {
+    "id": "report-bucket-count",
+    "title": "Overflow creating the report's day buckets",
+    "kind": "crash",
+    "logShows": "Grouping report 8013 by day failed once in SalesReport.Buckets (line 49): arithmetic operation resulted in an overflow.",
+    "cause": "The log does not show why: the value of count is missing. Creating an array with a negative size gives exactly this error, so count was probably negative, for example because the report's end date is before its start date.",
+    "fix": "Log the date range and count for report 8013 and check how the caller computes count. Reject a range whose end is before its start, and guard SalesReport.Buckets with ArgumentOutOfRangeException.ThrowIfNegative(count)."
+  },
+  {
+    "id": "cache-wrong-type",
+    "title": "Cache key 'sales' holds a string",
+    "kind": "crash",
+    "logShows": "Reading 'sales' from the cache failed 1 time: ReportCache.Report (line 58) could not cast a String to SalesReport.",
+    "cause": "The cache holds a string under the key 'sales', while Report expects a SalesReport. Other code probably stores something else, such as text or JSON, under the same key; the log does not show which code.",
+    "fix": "Find the code that writes the key 'sales' and give each kind of value its own key prefix or a typed cache. In ReportCache.Report, use a pattern match (is SalesReport) and treat another type as a miss."
+  },
+  {
+    "id": "cache-key-missing",
+    "title": "Report key missing from the cache",
+    "kind": "crash",
+    "logShows": "ReportCache.Report (line 58) did not find the key 'sales-2026-12' while reading report 8015 from the cache, 1 time.",
+    "cause": "The log does not show why 'sales-2026-12' is missing: the report may never have been cached, may have been removed, or may be stored under another key. Report reads the dictionary directly and has no path for a miss.",
+    "fix": "Use TryGetValue in ReportCache.Report and build the report or return not-found on a miss. Check where the cache is filled and how the key is formed."
+  },
+  {
+    "id": "cache-lazy-failed",
+    "title": "Totals file has no rows",
+    "kind": "crash",
+    "logShows": "Reading the totals for report 8016 failed 1 time: a function created in the ReportCache constructor (line 60) reported that the totals file has no rows.",
+    "cause": "The totals file was empty when it was read. The log does not show why: the job that writes it may have failed, or the file may have been read before it was finished.",
+    "fix": "Check the totals file and the job that writes it; write to a temporary file and rename it when done. If line 60 is a Lazy value, note that it keeps the exception and fails until a restart, so use LazyThreadSafetyMode.PublicationOnly or reload after a failure."
+  },
+  {
+    "id": "cache-redis-down",
+    "title": "Cannot connect to Redis at cache:6379",
+    "kind": "crash",
+    "logShows": "Reading the key report:8017 failed once: RemoteCache.Get (line 66) could not connect to the Redis server cache:6379.",
+    "cause": "Redis at cache:6379 could not be reached. The log does not show why: the server may be down, or the host name or port may be wrong for this environment.",
+    "fix": "Check that Redis is running and that cache:6379 resolves and is open from the app's server. In RemoteCache.Get, catch the connection error and treat it as a cache miss, and set abortConnect=false so the client reconnects."
+  },
+  {
+    "id": "cache-redis-memory",
+    "title": "Redis is full and refuses writes",
+    "kind": "crash",
+    "logShows": "Storing key report:8018 failed 1 time in RemoteCache.Get (line 66): Redis refused the command because used memory is above maxmemory and the policy is noeviction.",
+    "cause": "Redis has reached its memory limit, and with the noeviction policy it refuses writes instead of removing old keys.",
+    "fix": "If Redis is only a cache, set maxmemory-policy to allkeys-lru, or raise maxmemory. Check that RemoteCache sets an expiry on its keys, and let Get return the computed value when the store fails."
+  },
+  {
+    "id": "cache-miss-storm",
+    "title": "Cache stampede when entry 8019 expired",
+    "kind": "handled-failure",
+    "logShows": "RemoteCache warned 1 time that entry 8019 took 9 s to compute. Just before, the entry had expired and 214 requests were computing it at once.",
+    "cause": "A cache stampede: when entry 8019 expired, all 214 waiting requests recomputed the same value instead of one doing it, and that load likely made the computation slow.",
+    "fix": "Let only one request compute an entry in RemoteCache, with a lock per key or HybridCache.GetOrCreateAsync. Serve the old value while it refreshes, or renew it before it expires."
+  },
+  {
+    "id": "report-too-many-rows",
+    "title": "Export refused above the row limit",
+    "kind": "expected",
+    "logShows": "Export 8020 was refused once: it had 250000 rows and the limit is 100000.",
+    "cause": "The requested export is larger than the configured row limit, and the limit did its job.",
+    "fix": "No code fix is needed. Ask for a narrower date range or filter, or split the export. If exports this large are normal, stream them in a background job or raise the limit."
+  }
+]

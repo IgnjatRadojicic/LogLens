@@ -1,0 +1,10 @@
+2026-12-18 17:17:03.392 +01:00 [ERR] Planning run 5008 failed
+System.FormatException: String '15m' was not recognized as a valid TimeSpan.
+   at System.Globalization.TimeSpanParse.TimeSpanResult.SetBadTimeSpanFailure()
+   at System.Globalization.TimeSpanParse.ProcessTerminal_D(TimeSpanRawInfo& raw, TimeSpanStandardStyles style, TimeSpanResult& result)
+   at System.Globalization.TimeSpanParse.ProcessTerminalState(TimeSpanRawInfo& raw, TimeSpanStandardStyles style, TimeSpanResult& result)
+   at System.Globalization.TimeSpanParse.TryParseTimeSpan(ReadOnlySpan`1 input, TimeSpanStandardStyles style, IFormatProvider formatProvider, TimeSpanResult& result)
+   at System.TimeSpan.Parse(String s)
+   at Shop.Scheduling.Calendar.Interval(String text) in /src/SampleGen/Accuracy/Shop/Scheduling.cs:line 36
+   at Shop.Scheduling.SchedulingEndpoints.<>c__DisplayClass1_0.<Map>b__27() in /src/SampleGen/Accuracy/Shop/Scheduling.cs:line 128
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

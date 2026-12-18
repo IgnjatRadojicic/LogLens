@@ -1,0 +1,4 @@
+2026-12-18 17:17:04.420 +01:00 info: Shop.Scheduling.JobRunner[0]
+      Run 5019 waits for a worker slot: 4 of 4 used by image-export
+2026-12-18 17:17:04.420 +01:00 warn: Shop.Scheduling.JobRunner[0]
+      Run 5019 started 26 minutes late

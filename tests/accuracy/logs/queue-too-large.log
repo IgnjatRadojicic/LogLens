@@ -1,0 +1,5 @@
+2026-12-18 17:17:03.326 +01:00 [ERR] Publishing message 3016 failed
+System.ArgumentException: Message for 'exports' has 300000 bytes; the limit is 262144. (Parameter 'body')
+   at Shop.Messaging.Broker.Publish(String queue, Byte[] body) in /src/SampleGen/Accuracy/Shop/Messaging.cs:line 81
+   at Shop.Messaging.MessagingEndpoints.<>c.<Map>b__4_30() in /src/SampleGen/Accuracy/Shop/Messaging.cs:line 154
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

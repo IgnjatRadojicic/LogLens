@@ -1,0 +1,6 @@
+2026-12-18 17:17:04.556 +01:00 fail: Shop.Reports.RemoteCache[0]
+      Reading key report:8017 failed
+      Shop.Reports.RedisException: It was not possible to connect to the redis server(s) cache:6379. UnableToConnect, command=GET
+         at Shop.Reports.RemoteCache.Get(String key) in /src/SampleGen/Accuracy/Shop/Reports.cs:line 66
+         at Shop.Reports.ReportEndpoints.<>c.<Map>b__2_36() in /src/SampleGen/Accuracy/Shop/Reports.cs:line 125
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

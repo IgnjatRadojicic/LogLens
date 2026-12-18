@@ -1,0 +1,6 @@
+2026-12-18 17:17:04.495 +01:00 [ERR] Creating parcel 7006 failed
+System.Net.Http.HttpRequestException: GET /parcels/P7006 returned 422 (Unprocessable Entity): {"error":"postcode '1100' must have 5 digits for RS"}
+   at Shop.Integrations.CarrierClient.Get[T](String path) in /src/SampleGen/Accuracy/Shop/Integrations.cs:line 36
+   at Shop.Integrations.ShippingService.Parcel(String parcel) in /src/SampleGen/Accuracy/Shop/Integrations.cs:line 49
+   at Shop.Integrations.IntegrationEndpoints.<>c.<Map>b__3_25() in /src/SampleGen/Accuracy/Shop/Integrations.cs:line 112
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

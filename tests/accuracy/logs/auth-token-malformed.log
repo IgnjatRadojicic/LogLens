@@ -1,0 +1,6 @@
+2026-12-18 17:13:28.789 +01:00 fail: Shop.Identity.AuthController[0]
+      Reading the bearer token failed
+      System.IndexOutOfRangeException: Index was outside the bounds of the array.
+         at Shop.Identity.TokenReader.Subject(String token) in /src/SampleGen/Accuracy/Shop/Identity.cs:line 39
+         at Shop.Identity.IdentityEndpoints.<>c.<Map>b__4_26() in /src/SampleGen/Accuracy/Shop/Identity.cs:line 138
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

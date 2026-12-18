@@ -1,0 +1,11 @@
+2026-12-18 17:13:28.839 +01:00 fail: Shop.Inventory.StockController[0]
+      GET /stock failed
+      Npgsql.PostgresException (0x80004005): 53300: sorry, too many clients already
+         at Shop.Inventory.StockDatabase.Execute(String sql) in /src/SampleGen/Accuracy/Shop/Inventory.cs:line 14
+         at Shop.Inventory.StockRepository.Load() in /src/SampleGen/Accuracy/Shop/Inventory.cs:line 30
+         at Shop.Inventory.InventoryEndpoints.<>c.<Map>b__4_32() in /src/SampleGen/Accuracy/Shop/Inventory.cs:line 85
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10
+        Exception data:
+          Severity: ERROR
+          SqlState: 53300
+          MessageText: sorry, too many clients already

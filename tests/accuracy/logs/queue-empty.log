@@ -1,0 +1,8 @@
+2026-12-18 17:17:03.324 +01:00 fail: Shop.Messaging.Broker[0]
+      Sending the next pending message failed
+      System.InvalidOperationException: Queue empty.
+         at System.Collections.Generic.Queue`1.ThrowForEmptyQueue()
+         at System.Collections.Generic.Queue`1.Dequeue()
+         at Shop.Messaging.Outbox.TakePending() in /src/SampleGen/Accuracy/Shop/Messaging.cs:line 71
+         at Shop.Messaging.MessagingEndpoints.<>c.<Map>b__4_29() in /src/SampleGen/Accuracy/Shop/Messaging.cs:line 152
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

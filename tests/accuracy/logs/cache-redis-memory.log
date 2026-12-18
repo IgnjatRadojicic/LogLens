@@ -1,0 +1,5 @@
+2026-12-18 17:17:04.557 +01:00 [ERR] Storing key report:8018 failed
+Shop.Reports.RedisException: OOM command not allowed when used memory > 'maxmemory', maxmemory-policy is noeviction
+   at Shop.Reports.RemoteCache.Get(String key) in /src/SampleGen/Accuracy/Shop/Reports.cs:line 66
+   at Shop.Reports.ReportEndpoints.<>c.<Map>b__2_37() in /src/SampleGen/Accuracy/Shop/Reports.cs:line 128
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

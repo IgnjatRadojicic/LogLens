@@ -1,0 +1,11 @@
+2026-12-18 17:17:03.348 +01:00 [ERR] Reading the price file for import 4010 failed
+System.IO.DirectoryNotFoundException: Could not find a part of the path 'A:\var\shop\inbox\acme\prices.csv'.
+   at Microsoft.Win32.SafeHandles.SafeFileHandle.CreateFile(String fullPath, FileMode mode, FileAccess access, FileShare share, FileOptions options)
+   at Microsoft.Win32.SafeHandles.SafeFileHandle.Open(String fullPath, FileMode mode, FileAccess access, FileShare share, FileOptions options, Int64 preallocationSize, Nullable`1 unixCreateMode)
+   at System.IO.Strategies.OSFileStreamStrategy..ctor(String path, FileMode mode, FileAccess access, FileShare share, FileOptions options, Int64 preallocationSize, Nullable`1 unixCreateMode)
+   at System.IO.Strategies.FileStreamHelpers.ChooseStrategyCore(String path, FileMode mode, FileAccess access, FileShare share, FileOptions options, Int64 preallocationSize, Nullable`1 unixCreateMode)
+   at System.IO.StreamReader.ValidateArgsAndOpenPath(String path, Int32 bufferSize)
+   at System.IO.File.ReadAllText(String path, Encoding encoding)
+   at Shop.Imports.SupplierFiles.Read(String path) in /src/SampleGen/Accuracy/Shop/Imports.cs:line 42
+   at Shop.Imports.ImportEndpoints.<>c__DisplayClass2_0.<Map>b__29() in /src/SampleGen/Accuracy/Shop/Imports.cs:line 112
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

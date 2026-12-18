@@ -1,0 +1,9 @@
+2026-12-18 17:17:04.535 +01:00 fail: Shop.Reports.ReportsController[0]
+      Drawing the chart of report 8011 failed
+      System.ArgumentOutOfRangeException: count ('-4') must be a non-negative value. (Parameter 'count')
+      Actual value was -4.
+         at System.ArgumentOutOfRangeException.ThrowNegative[T](T value, String paramName)
+         at System.String.Ctor(Char c, Int32 count)
+         at Shop.Reports.SalesReport.Bar(Int32 width) in /src/SampleGen/Accuracy/Shop/Reports.cs:line 45
+         at Shop.Reports.ReportEndpoints.<>c__DisplayClass2_0.<Map>b__30() in /src/SampleGen/Accuracy/Shop/Reports.cs:line 107
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

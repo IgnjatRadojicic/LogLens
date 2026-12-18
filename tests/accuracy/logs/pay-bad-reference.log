@@ -1,0 +1,10 @@
+2026-12-18 17:13:28.777 +01:00 fail: Shop.Payments.PaymentsController[0]
+      GET /payments/PAY-2017 failed
+      System.FormatException: Unrecognized Guid format.
+         at System.Guid.GuidResult.SetFailure(ParseFailure failureKind)
+         at System.Guid.TryParseGuid[TChar](ReadOnlySpan`1 guidString, GuidResult& result)
+         at System.Guid.Parse(ReadOnlySpan`1 input)
+         at System.Guid.Parse(String input)
+         at Shop.Payments.PaymentService.Reference(String text) in /src/SampleGen/Accuracy/Shop/Payments.cs:line 54
+         at Shop.Payments.PaymentEndpoints.<>c.<Map>b__3_25() in /src/SampleGen/Accuracy/Shop/Payments.cs:line 130
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

@@ -1,0 +1,2 @@
+2026-12-18 17:13:28.780 +01:00 warn: Shop.Payments.PaymentsController[0]
+      Card for order 2019 declined by the issuer: insufficient_funds

@@ -1,0 +1,13 @@
+2026-12-18 17:17:03.220 +01:00 [ERR] Mail 3004 to ana@@example.com failed
+System.FormatException: An invalid character was found in the mail header: '@'.
+   at System.Net.Mail.DotAtomReader.TryReadReverse(String data, Int32 index, Int32& outIndex, Boolean throwExceptionIfFail)
+   at System.Net.Mail.MailAddressParser.TryParseLocalPart(String data, Int32& index, Boolean expectAngleBracket, Boolean expectMultipleAddresses, String& localPart, Boolean throwExceptionIfFail)
+   at System.Net.Mail.MailAddressParser.TryParseAddress(String data, Boolean expectMultipleAddresses, Int32& index, ParseAddressInfo& parseAddressInfo, Boolean throwExceptionIfFail)
+   at System.Net.Mail.MailAddressParser.ParseMultipleAddresses(String data)
+   at System.Net.Mail.MailAddressCollection.ParseValue(String addresses)
+   at System.Net.Mail.Message..ctor(String from, String to)
+   at System.Net.Mail.MailMessage..ctor(String from, String to)
+   at System.Net.Mail.MailMessage..ctor(String from, String to, String subject, String body)
+   at Shop.Messaging.Mailer.Send(String to, String subject) in /src/SampleGen/Accuracy/Shop/Messaging.cs:line 26
+   at Shop.Messaging.MessagingEndpoints.<>c__DisplayClass3_0.<Send>b__0() in /src/SampleGen/Accuracy/Shop/Messaging.cs:line 95
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

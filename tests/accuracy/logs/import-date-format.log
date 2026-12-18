@@ -1,0 +1,6 @@
+2026-12-18 17:17:03.339 +01:00 [ERR] Import 4006 failed: valid from 18/12/2026
+System.FormatException: String '18/12/2026' was not recognized as a valid DateTime.
+   at System.DateTime.ParseExact(String s, String format, IFormatProvider provider)
+   at Shop.Imports.CsvImporter.Date(String text) in /src/SampleGen/Accuracy/Shop/Imports.cs:line 31
+   at Shop.Imports.ImportEndpoints.<>c__DisplayClass2_0.<Map>b__25() in /src/SampleGen/Accuracy/Shop/Imports.cs:line 104
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

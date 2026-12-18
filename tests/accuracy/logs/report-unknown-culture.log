@@ -1,0 +1,8 @@
+2026-12-18 17:17:04.532 +01:00 fail: Shop.Reports.ReportsController[0]
+      Formatting report 8009 failed
+      System.Globalization.CultureNotFoundException: Culture is not supported. (Parameter 'name')
+      serbian is an invalid culture identifier.
+         at System.Globalization.CultureInfo..ctor(String name, Boolean useUserOverride)
+         at Shop.Reports.SalesReport.Format(Decimal amount, String culture) in /src/SampleGen/Accuracy/Shop/Reports.cs:line 41
+         at Shop.Reports.ReportEndpoints.<>c__DisplayClass2_0.<Map>b__28() in /src/SampleGen/Accuracy/Shop/Reports.cs:line 103
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

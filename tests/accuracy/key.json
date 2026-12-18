@@ -1,0 +1,1402 @@
+[
+  {
+    "id": "order-unknown-coupon",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": false,
+    "cause": "Discount uses the result of Find without a null check, and Find returns null for a coupon code that does not exist (SUMMER25)."
+  },
+  {
+    "id": "order-empty-average",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The order has no lines, so the sum of quantities is zero and AveragePrice divides by zero."
+  },
+  {
+    "id": "order-empty-highest",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "First() is called on the lines of an order that has none."
+  },
+  {
+    "id": "order-duplicate-id",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "Two orders have the id 1046, and Get uses Single, which throws when there is more than one match."
+  },
+  {
+    "id": "order-missing-id",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "There is no order 9999, and Get uses Single, which throws instead of returning not found."
+  },
+  {
+    "id": "order-cancel-shipped",
+    "level": "easy",
+    "kind": "expected",
+    "causeInLog": true,
+    "cause": "The order was already shipped, and the code deliberately refuses to cancel a shipped order."
+  },
+  {
+    "id": "order-receipt-unpaid",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": false,
+    "cause": "PaidAt is null because the order has status Paid but the payment date was never set; Receipt reads .Value without checking."
+  },
+  {
+    "id": "order-null-currency",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": false,
+    "cause": "The order's Currency is null, and Label calls ToUpperInvariant on it without checking."
+  },
+  {
+    "id": "order-duplicate-sku",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The order has two lines with the same SKU MUG-1, and Picking builds a dictionary keyed by SKU with ToDictionary."
+  },
+  {
+    "id": "order-remove-while-looping",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "RemoveEmptyLines removes a line from the list while a foreach is looping over the same list."
+  },
+  {
+    "id": "order-negative-quantity",
+    "level": "easy",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The request asked for a quantity of -3, and SetQuantity accepts only positive numbers."
+  },
+  {
+    "id": "order-page-too-far",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": false,
+    "cause": "The page requested lies beyond the end of the list: page 5 of size 20 starts at 100, but there are only 8 orders, and GetRange does not clamp."
+  },
+  {
+    "id": "order-number-prefix",
+    "level": "easy",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "ParseNumber skips four characters of the order number and parses the rest as an integer, but the rest is '10A7', which contains a letter."
+  },
+  {
+    "id": "order-number-short",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The order number '77' is shorter than the four-character prefix that ParseNumber cuts off."
+  },
+  {
+    "id": "order-loyalty-overflow",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The points for a large total do not fit in an int: 48,000 times 100,000 is 4.8 billion, and the conversion is checked."
+  },
+  {
+    "id": "order-transition-skipped",
+    "level": "easy",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The code tried to move a draft order straight to Shipped; only Draft to Paid is allowed."
+  },
+  {
+    "id": "order-unknown-status",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The order's status 'OnHold' has no entry in the transition table, so the dictionary lookup in Move throws."
+  },
+  {
+    "id": "order-minimum-not-reached",
+    "level": "easy",
+    "kind": "expected",
+    "causeInLog": true,
+    "cause": "The order total 4.50 is below the minimum order value of 10.00, so the shop refuses it on purpose."
+  },
+  {
+    "id": "order-stock-reserved-late",
+    "level": "hard",
+    "kind": "handled",
+    "causeInLog": true,
+    "cause": "The reservation for the order had expired after 15 minutes because the customer paid after 22 minutes, so the stock was released and the order went to the backorder list."
+  },
+  {
+    "id": "order-total-mismatch",
+    "level": "hard",
+    "kind": "handled",
+    "causeInLog": false,
+    "cause": "The client computed the total without the shipping cost that the server adds; the log shows only that the two totals differ."
+  },
+  {
+    "id": "pay-connection-refused",
+    "level": "easy",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "Nothing accepts connections at payments.example.com:443: the payment provider's server (or a proxy in front of it) is down or blocked."
+  },
+  {
+    "id": "pay-unknown-host",
+    "level": "easy",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The host name payment.exmaple.com does not resolve in DNS; it is misspelled in the configured address."
+  },
+  {
+    "id": "pay-unauthorized",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The provider rejected the API key: the test key sk_test_ is used against the live address."
+  },
+  {
+    "id": "pay-rate-limited",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The app sent more requests than the provider allows and got 429 Too Many Requests; the code neither waits nor retries."
+  },
+  {
+    "id": "pay-provider-500",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The payment provider itself failed with an internal server error; the cause is on its side."
+  },
+  {
+    "id": "pay-timeout",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The payment provider did not answer within the HttpClient timeout of 10 seconds."
+  },
+  {
+    "id": "pay-certificate-expired",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The TLS certificate of the payment provider's server is expired (NotTimeValid), so the secure connection is refused."
+  },
+  {
+    "id": "pay-html-instead-of-json",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The gateway address answered with an HTML page (it starts with '<') instead of JSON, so reading the reply as JSON fails."
+  },
+  {
+    "id": "pay-amount-as-text",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The provider sent the amount as text with a currency ('19.00 EUR') where the code expects a number."
+  },
+  {
+    "id": "pay-empty-reply",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The provider answered with success but an empty body, so there is no JSON to read."
+  },
+  {
+    "id": "pay-no-charge-id",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": false,
+    "cause": "The provider's reply had no id because the charge was still pending; Pay calls Trim on the missing id."
+  },
+  {
+    "id": "pay-charged-twice",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "Pay ran twice for the same order: the first charge was already stored under 2012, and Add does not allow a second entry."
+  },
+  {
+    "id": "pay-refund-too-high",
+    "level": "easy",
+    "kind": "expected",
+    "causeInLog": true,
+    "cause": "The refund of 80.00 is higher than the 59.00 captured for the order, and the code refuses that on purpose."
+  },
+  {
+    "id": "pay-charge-not-stored",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": false,
+    "cause": "No charge is stored for the order: charges live only in memory in PaymentService, and the service was created anew after the payment."
+  },
+  {
+    "id": "pay-unknown-method",
+    "level": "easy",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "Fee has rules only for card and sepa; the customer paid with 'klarna'."
+  },
+  {
+    "id": "pay-mask-short-card",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": false,
+    "cause": "The card number has only 15 digits (American Express), and Mask always takes characters 13 to 16."
+  },
+  {
+    "id": "pay-bad-reference",
+    "level": "easy",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The payment reference is not a valid GUID, and Reference parses it with Guid.Parse."
+  },
+  {
+    "id": "pay-circuit-open",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "Five calls to the payment provider failed in a row, so the circuit breaker blocks further calls for 30 seconds; the provider's failures are the real problem."
+  },
+  {
+    "id": "pay-card-declined",
+    "level": "easy",
+    "kind": "expected",
+    "causeInLog": true,
+    "cause": "The customer's bank declined the card for insufficient funds; the app works as intended."
+  },
+  {
+    "id": "pay-webhook-late",
+    "level": "hard",
+    "kind": "handled",
+    "causeInLog": true,
+    "cause": "The provider's webhook for the payment arrived after the order had been cancelled for not being paid within 30 minutes, so the payment has no open order."
+  },
+  {
+    "id": "auth-unknown-user",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "No user has the email nobody@example.com, and ByEmail uses First, which throws when nothing matches."
+  },
+  {
+    "id": "auth-email-case",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": false,
+    "cause": "The user exists as ana@example.com, but the lookup compares case-sensitively and the login used Ana@Example.com."
+  },
+  {
+    "id": "auth-no-password",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "Marko signed up through Google and has no password hash; Salt splits the missing hash."
+  },
+  {
+    "id": "auth-bad-hash",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The stored password hash is not valid Base64, so Salt cannot decode it."
+  },
+  {
+    "id": "auth-hash-old-format",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The stored hash has the old format without a salt part separated by a dot, so the second part does not exist."
+  },
+  {
+    "id": "auth-case-duplicates",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "Two accounts differ only in letter case (ana@ and ANA@), and the dictionary is built ignoring case."
+  },
+  {
+    "id": "auth-token-malformed",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": false,
+    "cause": "The token sent has no dots ('undefined'), so it is not a JWT; Subject takes the second part without checking."
+  },
+  {
+    "id": "auth-token-no-subject",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The token's payload has no 'sub' property (it has 'client_id', a machine token), and GetProperty throws for a missing one."
+  },
+  {
+    "id": "auth-token-expired",
+    "level": "easy",
+    "kind": "expected",
+    "causeInLog": true,
+    "cause": "The access token expired at 09:00 and was used at 09:42; refusing it is correct."
+  },
+  {
+    "id": "auth-cookie-key-changed",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The cookie was encrypted with another key: the key is created anew at each start, and the app restarted."
+  },
+  {
+    "id": "auth-key-wrong-size",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The configured key has 10 bytes, and AES accepts only 16, 24 or 32."
+  },
+  {
+    "id": "auth-cookie-truncated",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The encrypted cookie was cut off: its length is not a multiple of the 16-byte block, so it cannot be decrypted."
+  },
+  {
+    "id": "auth-missing-claim",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": false,
+    "cause": "The principal has no NameIdentifier claim because the user is anonymous, and ReadId reads its Value without checking."
+  },
+  {
+    "id": "auth-claim-not-number",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The NameIdentifier claim holds the Google id 'google|1187', not a number, and ReadId parses it as int."
+  },
+  {
+    "id": "auth-role-missing",
+    "level": "easy",
+    "kind": "expected",
+    "causeInLog": true,
+    "cause": "Marko does not have the role Admin that the page requires; denying access is correct."
+  },
+  {
+    "id": "auth-bad-email",
+    "level": "easy",
+    "kind": "expected",
+    "causeInLog": true,
+    "cause": "The text entered, 'ana.example.com', has no @, so it is not an email address and is refused."
+  },
+  {
+    "id": "auth-short-password",
+    "level": "easy",
+    "kind": "expected",
+    "causeInLog": true,
+    "cause": "The chosen password is shorter than the required 12 characters."
+  },
+  {
+    "id": "auth-too-young",
+    "level": "easy",
+    "kind": "expected",
+    "causeInLog": true,
+    "cause": "The customer is under 18, and the shop refuses such accounts on purpose."
+  },
+  {
+    "id": "auth-impossible-date",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": false,
+    "cause": "The birthday sent was 31 February, a date that does not exist, and Birthday builds it without checking."
+  },
+  {
+    "id": "auth-lockout",
+    "level": "medium",
+    "kind": "expected",
+    "causeInLog": true,
+    "cause": "The account was locked for 15 minutes after five wrong passwords, as the lockout rule intends."
+  },
+  {
+    "id": "db-duplicate-sku",
+    "level": "easy",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "A product with the same SKU already exists; the unique index IX_products_sku refuses the second one."
+  },
+  {
+    "id": "db-foreign-key-delete",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The product is still used by order lines, so the foreign key FK_order_lines_products refuses to delete it."
+  },
+  {
+    "id": "db-foreign-key-insert",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The new product points to a category that does not exist."
+  },
+  {
+    "id": "db-not-null",
+    "level": "easy",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The product was saved without a name, and the column name does not allow null."
+  },
+  {
+    "id": "db-negative-stock",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "Reserving 5 pieces would take the stock of 2 below zero, which the check constraint CK_stock_not_negative forbids."
+  },
+  {
+    "id": "db-text-too-long",
+    "level": "easy",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "A text of the product is longer than the 200 characters its column allows."
+  },
+  {
+    "id": "db-missing-column",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The column shelf does not exist in the database: the migration that adds it was not applied."
+  },
+  {
+    "id": "db-missing-table",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The table stock does not exist in this database; its migrations were never run or it is the wrong database."
+  },
+  {
+    "id": "db-sql-quote",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The search text contains an apostrophe, and Search puts it into the SQL text instead of passing a parameter; this is an SQL injection hole."
+  },
+  {
+    "id": "db-wrong-password",
+    "level": "easy",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The database refused the password of user shop."
+  },
+  {
+    "id": "db-refused",
+    "level": "easy",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "No PostgreSQL server accepts connections at 10.0.4.12:5432: it is stopped or blocked."
+  },
+  {
+    "id": "db-pool-exhausted",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "All 100 connections of the pool are in use and none came back within 15 seconds: too many at once, or connections that are never disposed."
+  },
+  {
+    "id": "db-too-many-clients",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The PostgreSQL server has reached its connection limit, counting all apps together."
+  },
+  {
+    "id": "db-deadlock",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "Two transactions updated the same stock rows in opposite order and waited for each other; PostgreSQL ended this one."
+  },
+  {
+    "id": "db-statement-timeout",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The query ran longer than the command timeout of 30 seconds, so reading was given up; the log does not say why it is slow."
+  },
+  {
+    "id": "db-concurrency",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "Another request changed or deleted the row between reading and saving, so the update matched 0 rows."
+  },
+  {
+    "id": "db-utc-kind",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The code saves a local DateTime into a timestamptz column, and Npgsql accepts only UTC there."
+  },
+  {
+    "id": "db-disk-full",
+    "level": "easy",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The database server's disk is full, so it cannot extend the table file."
+  },
+  {
+    "id": "db-low-stock",
+    "level": "easy",
+    "kind": "expected",
+    "causeInLog": true,
+    "cause": "The stock of PEN-2 fell to 3, below the reorder level of 10, and the app reports it as intended."
+  },
+  {
+    "id": "db-slow-query",
+    "level": "hard",
+    "kind": "handled",
+    "causeInLog": true,
+    "cause": "The query has no limit or filter and read all 412,000 rows, which took 8.2 seconds."
+  },
+  {
+    "id": "mail-refused",
+    "level": "easy",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The mail server at smtp.example.com:587 does not accept connections: it is down, blocked, or the port is wrong."
+  },
+  {
+    "id": "mail-login-required",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The mail server wants a login before it accepts mail, and the client sent no valid credentials."
+  },
+  {
+    "id": "mail-mailbox-unknown",
+    "level": "easy",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The recipient's mailbox does not exist at the receiving server."
+  },
+  {
+    "id": "mail-bad-address",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The address 'ana@@example.com' has two @ signs, so MailMessage refuses it before anything is sent."
+  },
+  {
+    "id": "mail-no-recipient",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The newsletter was sent without any recipient: the list of subscribers was empty."
+  },
+  {
+    "id": "mail-quota",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The daily sending limit of the mail account (500 mails) is used up."
+  },
+  {
+    "id": "mail-template-missing",
+    "level": "easy",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "There is no mail template called 'refund'; only welcome and shipped exist."
+  },
+  {
+    "id": "mail-template-values",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The template 'shipped' has two placeholders, the order and the date, but Render got only one value."
+  },
+  {
+    "id": "queue-unknown-type",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The consumer has no class registered for the message type OrderPlacedV2; a newer version of the sender started to use it."
+  },
+  {
+    "id": "queue-bad-date",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The message's placedAt is written as 18.12.2026, not in the ISO format that the JSON reader expects."
+  },
+  {
+    "id": "queue-cut-off",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The message body ends in the middle of the JSON, so it was cut off before it arrived."
+  },
+  {
+    "id": "queue-null-field",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": false,
+    "cause": "The message has no email, so Email is null after reading, and the consumer calls ToLowerInvariant on it."
+  },
+  {
+    "id": "queue-full",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The outbox holds its maximum of 2 waiting messages because no consumer reads them."
+  },
+  {
+    "id": "queue-closed",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The message was published after the app had started to shut down and closed the outbox."
+  },
+  {
+    "id": "queue-empty",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "TakePending dequeues without checking whether the queue holds anything, and it was empty."
+  },
+  {
+    "id": "queue-too-large",
+    "level": "easy",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The message has 300,000 bytes, more than the broker's limit of 262,144."
+  },
+  {
+    "id": "queue-access-refused",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The user shop-api has no write permission on the queue orders."
+  },
+  {
+    "id": "queue-dead-letter",
+    "level": "medium",
+    "kind": "handled",
+    "causeInLog": true,
+    "cause": "The message failed 5 times because customer 8812 does not exist, so it was moved to the dead-letter queue."
+  },
+  {
+    "id": "queue-duplicate-ignored",
+    "level": "medium",
+    "kind": "expected",
+    "causeInLog": true,
+    "cause": "The broker delivered the same message a second time, and the consumer skips messages it has already handled, as designed."
+  },
+  {
+    "id": "queue-lag",
+    "level": "hard",
+    "kind": "handled",
+    "causeInLog": true,
+    "cause": "Messages arrive faster than the single consumer handles them: 40 per second in, 12 per second out."
+  },
+  {
+    "id": "import-decimal-comma",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The price is written with a decimal comma (12,50), and Row accepts only a decimal point."
+  },
+  {
+    "id": "import-missing-field",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The line has only two fields instead of three, so there is no stock field to read."
+  },
+  {
+    "id": "import-wrong-separator",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The file separates its fields with commas, but Row splits at semicolons, so the whole line is one field."
+  },
+  {
+    "id": "import-empty-stock",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The stock field at the end of the line is empty, and int.Parse does not accept an empty text."
+  },
+  {
+    "id": "import-renamed-column",
+    "level": "easy",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The supplier's file calls the column 'unit_price', while the import looks for 'price'."
+  },
+  {
+    "id": "import-date-format",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The date is written as 18/12/2026, and Date accepts only the form 2026-12-18."
+  },
+  {
+    "id": "import-bool-yes",
+    "level": "easy",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The field contains 'yes', and bool.Parse understands only True and False."
+  },
+  {
+    "id": "import-duplicate-sku",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The file lists the SKU MUG-1 twice, and Index builds a dictionary with one entry per SKU."
+  },
+  {
+    "id": "import-discount-range",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": false,
+    "cause": "The discount is 300, and Discount parses it into a byte, which holds at most 255."
+  },
+  {
+    "id": "file-not-found",
+    "level": "easy",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The supplier's folder or price file is not at the configured path."
+  },
+  {
+    "id": "file-not-a-zip",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The uploaded file is called .zip but is not a zip archive; it starts with 'sku;price', so it is a plain CSV."
+  },
+  {
+    "id": "file-not-gzip",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The download is not gzip data although the code unpacks it as gzip; the server had already sent it uncompressed."
+  },
+  {
+    "id": "file-xml-ampersand",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The XML contains a bare '&' (in 'Cups & Mugs') that should be written as &amp;."
+  },
+  {
+    "id": "file-xml-namespace",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": false,
+    "cause": "The feed uses a default XML namespace, so Element(\"title\") without the namespace finds nothing and returns null."
+  },
+  {
+    "id": "file-wrong-encoding",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The file is not UTF-8: it is saved in an older encoding such as Windows-1252, where 'é' is the single byte E9."
+  },
+  {
+    "id": "file-enum-language",
+    "level": "easy",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The day is written in German ('Montag'), and Day knows only the English names."
+  },
+  {
+    "id": "file-path-escape",
+    "level": "medium",
+    "kind": "expected",
+    "causeInLog": true,
+    "cause": "The uploaded file name contains '..' and would leave the upload folder, so the app refuses it on purpose."
+  },
+  {
+    "id": "file-stream-closed",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": false,
+    "cause": "ReadTwice disposes the first StreamReader, which also closes the stream it reads from, and then reads the same stream again."
+  },
+  {
+    "id": "feed-quantity-text",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The feed sends quantity as text (\"5\") instead of a number."
+  },
+  {
+    "id": "import-rows-skipped",
+    "level": "medium",
+    "kind": "handled",
+    "causeInLog": true,
+    "cause": "42 rows have no price, because the supplier left the price of discontinued products empty, so the import skipped them."
+  },
+  {
+    "id": "job-unknown-name",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The schedule names a job 'clean-up', but the registered job is called 'cleanup'."
+  },
+  {
+    "id": "job-lock-held",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "Another server (worker-2) still holds the lock of the same job, so this run could not start."
+  },
+  {
+    "id": "job-time-zone-id",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The time zone id 'Europe/Belgrad' is misspelled; it should be Europe/Belgrade."
+  },
+  {
+    "id": "job-dst-gap",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The job is planned for 02:30 on 29 March 2026, a time that does not exist in that zone because the clocks jump from 02:00 to 03:00."
+  },
+  {
+    "id": "job-leap-day",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The subscription started on 29 February 2028, and SameDayNextYear builds 29 February 2029, which does not exist."
+  },
+  {
+    "id": "job-month-end",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "MonthEnd always uses day 31, and November has only 30 days."
+  },
+  {
+    "id": "job-negative-delay",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The due time (06:00) was already past when the app started at 09:15, so the computed delay is negative, which Task.Delay refuses."
+  },
+  {
+    "id": "job-interval-format",
+    "level": "easy",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The interval is configured as '15m', and TimeSpan.Parse does not understand that form; 00:15:00 would work."
+  },
+  {
+    "id": "job-interval-days",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The interval '36:00' was meant as 36 hours, but TimeSpan allows hours only up to 23; 36 hours are written 1.12:00."
+  },
+  {
+    "id": "job-cron-seconds",
+    "level": "easy",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The schedule has 6 fields, with seconds in front, and the scheduler expects 5."
+  },
+  {
+    "id": "job-one-of-many",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "One of three parallel jobs failed because the folder it exports to is read-only."
+  },
+  {
+    "id": "job-time-limit",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The job did not finish within its limit of 1 second, so its token was cancelled."
+  },
+  {
+    "id": "job-shutdown",
+    "level": "medium",
+    "kind": "expected",
+    "causeInLog": true,
+    "cause": "The app was shutting down for a deployment, which cancelled the running job on purpose."
+  },
+  {
+    "id": "job-batch-size-zero",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The batch size is 0, because the setting Jobs:BatchSize is missing, and Chunk needs at least 1."
+  },
+  {
+    "id": "job-category-loop",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": false,
+    "cause": "Category 71 has category 72 as its parent and the other way round, so walking up the tree never ends."
+  },
+  {
+    "id": "job-release-twice",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "Leave is called without a matching Enter, so the semaphore is released more often than it was taken."
+  },
+  {
+    "id": "job-disposed-worker",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The run uses a worker that was already disposed, because the previous run disposed the shared instance when it ended."
+  },
+  {
+    "id": "job-overlap-skipped",
+    "level": "easy",
+    "kind": "expected",
+    "causeInLog": true,
+    "cause": "The previous run was still going, and the scheduler skips a run instead of starting a second one, as designed."
+  },
+  {
+    "id": "job-late-start",
+    "level": "hard",
+    "kind": "handled",
+    "causeInLog": true,
+    "cause": "All 4 worker slots were taken by image exports, so the run had to wait 26 minutes for a free one."
+  },
+  {
+    "id": "job-retry-succeeded",
+    "level": "medium",
+    "kind": "handled",
+    "causeInLog": true,
+    "cause": "The first attempt failed because the report service returned 503; the retry worked, so nothing is lost."
+  },
+  {
+    "id": "start-service-not-registered",
+    "level": "easy",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "IPriceList is not registered in dependency injection, and CartService needs it."
+  },
+  {
+    "id": "start-nested-dependency",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "PriceList is registered, but the IClock it needs is not."
+  },
+  {
+    "id": "start-scoped-in-singleton",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "AuditLog is a singleton but takes the scoped RequestContext, which lives for one request only."
+  },
+  {
+    "id": "start-circular",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "Ping needs Pong and Pong needs Ping, so neither can be created first."
+  },
+  {
+    "id": "start-setting-missing",
+    "level": "easy",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The setting ConnectionStrings:Shop is not configured."
+  },
+  {
+    "id": "start-number-with-unit",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The setting Http:TimeoutSeconds is '30s', and Number parses a plain number without a unit."
+  },
+  {
+    "id": "start-address-without-scheme",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The address is configured as 'catalog.internal/api' without http:// or https:// in front."
+  },
+  {
+    "id": "start-environment-variable",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": false,
+    "cause": "The environment variable SHOP_REGION is not set, and FromEnvironment trims the missing value."
+  },
+  {
+    "id": "start-json-comma",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The settings file has a comma after the last property, which JSON does not allow."
+  },
+  {
+    "id": "start-json-backslash",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "A Windows path in the settings file has single backslashes (C:\\data); in JSON they must be doubled."
+  },
+  {
+    "id": "start-out-of-range",
+    "level": "easy",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "Pool:Size is 500, and the app allows 1 to 200."
+  },
+  {
+    "id": "start-port-in-use",
+    "level": "easy",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "Another program already uses port 8080."
+  },
+  {
+    "id": "start-port-denied",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The app may not use port 80: ports below 1024 need extra rights, or the port is reserved."
+  },
+  {
+    "id": "start-assembly-missing",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The file Shop.Plugins.Loyalty.dll was not deployed with the app."
+  },
+  {
+    "id": "start-type-renamed",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The configured class Shop.Startup.UtcClock does not exist (any more) in the app."
+  },
+  {
+    "id": "start-no-empty-constructor",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "PriceList has only a constructor that takes an IClock, and Create can only use one without parameters."
+  },
+  {
+    "id": "start-unknown-flag",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The feature flag 'new-checkout' is not defined, and IsOn reads it without a default."
+  },
+  {
+    "id": "start-development-mode",
+    "level": "medium",
+    "kind": "handled",
+    "causeInLog": true,
+    "cause": "ASPNETCORE_ENVIRONMENT is set to Development on the production server, so detailed error pages are on."
+  },
+  {
+    "id": "start-default-used",
+    "level": "medium",
+    "kind": "handled",
+    "causeInLog": true,
+    "cause": "The setting Cache:Minutes is missing, so the app uses its default of 5 minutes."
+  },
+  {
+    "id": "start-certificate-soon",
+    "level": "easy",
+    "kind": "expected",
+    "causeInLog": true,
+    "cause": "The certificate expires in 12 days, and the app warns from 14 days on, as intended."
+  },
+  {
+    "id": "ship-no-address",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": false,
+    "cause": "The carrier's answer has no address because the parcel is kept at a pickup point, and City reads the address without checking."
+  },
+  {
+    "id": "ship-no-weight",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The carrier sent no weight for the parcel, and Weight takes the value of an empty nullable."
+  },
+  {
+    "id": "ship-new-state",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The carrier sends the state 'ReturnedToSender', which the enum ParcelState does not know."
+  },
+  {
+    "id": "ship-object-not-list",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The carrier now wraps the rates in an object, such as {\"items\": [...]}, where the code expects a plain list."
+  },
+  {
+    "id": "ship-parcel-unknown",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The carrier does not know the parcel number P7005."
+  },
+  {
+    "id": "ship-bad-postcode",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The carrier refused the request because the postcode '1100' does not have the 5 digits it requires for this country."
+  },
+  {
+    "id": "ship-forbidden",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The API key is valid but lacks the permission (scope) labels:write."
+  },
+  {
+    "id": "ship-maintenance",
+    "level": "easy",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The carrier's API is down for planned maintenance until 04:00."
+  },
+  {
+    "id": "ship-old-version",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The carrier switched off version 1 of its API, and the app still calls it."
+  },
+  {
+    "id": "ship-two-rates",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The carrier lists two rates for Serbia (RS), and Price uses Single, which accepts exactly one."
+  },
+  {
+    "id": "ship-country-not-served",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The carrier has no rate for Iceland (IS), and Price uses Single, which throws when nothing matches."
+  },
+  {
+    "id": "ship-no-rates",
+    "level": "easy",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The carrier returned an empty list of rates."
+  },
+  {
+    "id": "hook-wrong-secret",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The signature was made with another secret: the provider's secret was changed this morning, and the app still uses the old one."
+  },
+  {
+    "id": "hook-too-old",
+    "level": "medium",
+    "kind": "expected",
+    "causeInLog": true,
+    "cause": "The webhook was sent 48 minutes ago, and the app refuses those older than 5 minutes to prevent replays."
+  },
+  {
+    "id": "net-reset",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The other side closed the connection in the middle of the answer."
+  },
+  {
+    "id": "net-no-route",
+    "level": "easy",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "There is no network path from this server to 10.20.0.7."
+  },
+  {
+    "id": "net-name-mismatch",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The server's certificate is issued for another host name than the one called."
+  },
+  {
+    "id": "net-proxy-login",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The company proxy between the app and the internet wants a login (407), which the app does not send; the carrier itself was never reached."
+  },
+  {
+    "id": "ship-fallback-carrier",
+    "level": "medium",
+    "kind": "handled",
+    "causeInLog": true,
+    "cause": "The first carrier did not answer within 3 seconds, so the parcel was booked with the second one."
+  },
+  {
+    "id": "ship-address-corrected",
+    "level": "medium",
+    "kind": "expected",
+    "causeInLog": true,
+    "cause": "The carrier's address check found that the postcode belongs to Novi Sad and corrected the city, as that check is meant to do."
+  },
+  {
+    "id": "report-growth-zero",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The shop sold nothing in the month before, so Growth divides by zero."
+  },
+  {
+    "id": "report-empty-average",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "There are no sales in the region West, and Average over no rows throws."
+  },
+  {
+    "id": "report-empty-year",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "There are no sales in 2019, and Max over no rows throws."
+  },
+  {
+    "id": "report-rank-from-one",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": false,
+    "cause": "Ranks start at 1 for the user but the list starts at 0, so rank 2 of 2 reads past the end."
+  },
+  {
+    "id": "report-region-case",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": false,
+    "cause": "The region is stored as 'North', and Last compares it case-sensitively with 'north'."
+  },
+  {
+    "id": "report-percent-of-nothing",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The total is 0, and Percent divides by it."
+  },
+  {
+    "id": "report-cell-number",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The cell holds a whole number (Int32), and Cell casts it to a string."
+  },
+  {
+    "id": "report-read-only",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "AddNote tries to add to a list that is read-only or of fixed size."
+  },
+  {
+    "id": "report-unknown-culture",
+    "level": "easy",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "'serbian' is not a valid culture name; it should be a code such as sr-Latn-RS."
+  },
+  {
+    "id": "report-short-name",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": false,
+    "cause": "The name 'Cap' is shorter than the 10 characters that ShortName cuts it to, and Remove needs the position to exist."
+  },
+  {
+    "id": "report-negative-bar",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": false,
+    "cause": "The month had more returns than sales, so the bar's width came out negative (-4)."
+  },
+  {
+    "id": "report-json-cycle",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "Each category points to its parent and its children, so turning the tree into JSON goes round in circles."
+  },
+  {
+    "id": "report-bucket-count",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": false,
+    "cause": "The bucket count is computed from a start date that lies after the end date, so it is negative (-30)."
+  },
+  {
+    "id": "cache-wrong-type",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "Another part of the app stored a plain string under the same cache key 'sales', and Report casts it to SalesReport."
+  },
+  {
+    "id": "cache-key-missing",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "Nothing is stored under the key 'sales-2026-12' (never filled or removed), and Report reads it without checking."
+  },
+  {
+    "id": "cache-lazy-failed",
+    "level": "hard",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "The totals file has no rows, so the totals could not be computed."
+  },
+  {
+    "id": "cache-redis-down",
+    "level": "easy",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "No Redis server answers at cache:6379."
+  },
+  {
+    "id": "cache-redis-memory",
+    "level": "medium",
+    "kind": "crash",
+    "causeInLog": true,
+    "cause": "Redis has reached its maxmemory limit and may not remove old keys (noeviction), so it refuses writes."
+  },
+  {
+    "id": "cache-miss-storm",
+    "level": "hard",
+    "kind": "handled",
+    "causeInLog": true,
+    "cause": "The shared report expired and 214 requests computed it at the same time, which took 9 seconds."
+  },
+  {
+    "id": "report-too-many-rows",
+    "level": "easy",
+    "kind": "expected",
+    "causeInLog": true,
+    "cause": "The export has 250,000 rows, more than the 100,000 the app allows, so it is refused on purpose."
+  }
+]

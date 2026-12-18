@@ -1,0 +1,8 @@
+2026-12-18 17:17:03.347 +01:00 fail: Shop.Imports.PriceImport[0]
+      Import 4009, line 12 failed
+      System.OverflowException: Value was either too large or too small for an unsigned byte.
+         at System.Number.ThrowOverflowException[TInteger]()
+         at System.Byte.Parse(String s, IFormatProvider provider)
+         at Shop.Imports.CsvImporter.Discount(String text) in /src/SampleGen/Accuracy/Shop/Imports.cs:line 37
+         at Shop.Imports.ImportEndpoints.<>c__DisplayClass2_0.<Map>b__28() in /src/SampleGen/Accuracy/Shop/Imports.cs:line 110
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

@@ -1,0 +1,14 @@
+2026-12-18 17:13:28.840 +01:00 [INF] Transfer 8801: locked MUG-1, now updating CAP-7
+2026-12-18 17:13:28.842 +01:00 [INF] Transfer 8802: locked CAP-7, now updating MUG-1
+2026-12-18 17:13:28.842 +01:00 [ERR] Transfer 8802 failed
+Microsoft.EntityFrameworkCore.DbUpdateException: An error occurred while saving the entity changes. See the inner exception for details.
+ ---> Npgsql.PostgresException (0x80004005): 40P01: deadlock detected
+  Exception data:
+    Severity: ERROR
+    SqlState: 40P01
+    MessageText: deadlock detected
+   --- End of inner exception stack trace ---
+   at Shop.Inventory.StockDatabase.SaveChanges() in /src/SampleGen/Accuracy/Shop/Inventory.cs:line 17
+   at Shop.Inventory.StockRepository.Reserve(String sku, Int32 quantity) in /src/SampleGen/Accuracy/Shop/Inventory.cs:line 26
+   at Shop.Inventory.InventoryEndpoints.<>c.<Map>b__4_33() in /src/SampleGen/Accuracy/Shop/Inventory.cs:line 91
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

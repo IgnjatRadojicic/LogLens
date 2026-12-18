@@ -1,0 +1,10 @@
+2026-12-18 17:17:04.412 +01:00 info: Shop.Scheduling.JobRunner[0]
+      Application is shutting down, cancelling run 5013
+2026-12-18 17:17:04.412 +01:00 warn: Shop.Scheduling.JobRunner[0]
+      Run 5013 cancelled
+      System.OperationCanceledException: The operation was canceled.
+         at System.Threading.CancellationToken.ThrowOperationCanceledException()
+         at System.Threading.CancellationToken.ThrowIfCancellationRequested()
+         at Shop.Scheduling.JobRunner.StopAfter(TimeSpan limit, CancellationToken stopping) in /src/SampleGen/Accuracy/Shop/Scheduling.cs:line 70
+         at Shop.Scheduling.SchedulingEndpoints.<>c__DisplayClass1_0.<Map>b__34() in /src/SampleGen/Accuracy/Shop/Scheduling.cs:line 146
+         at Shop.Hosting.RequestPipeline.Optional(ISampleLog log, String logger, String template, Action step, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 23

@@ -1,0 +1,5 @@
+2026-12-18 17:13:28.778 +01:00 [INF] Order 2018: call to payments.example.com failed with 503, failure 5 in a row
+2026-12-18 17:13:28.779 +01:00 [ERR] Payment for order 2018 at payments.example.com failed
+System.InvalidOperationException: The circuit is open: calls to payments.example.com are blocked for 30 seconds.
+   at Shop.Payments.CircuitBreaker.Enter() in /src/SampleGen/Accuracy/Shop/Payments.cs:line 67
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

@@ -1,0 +1,11 @@
+2026-12-18 17:13:28.671 +01:00 fail: Shop.Orders.OrdersController[0]
+      GET /orders/1045/picking failed
+      System.ArgumentException: An item with the same key has already been added. Key: MUG-1
+         at System.Collections.Generic.Dictionary`2.TryInsert(TKey key, TValue value, InsertionBehavior behavior)
+         at System.Collections.Generic.Dictionary`2.Add(TKey key, TValue value)
+         at System.Linq.Enumerable.SpanToDictionary[TSource,TKey,TElement](ReadOnlySpan`1 source, Func`2 keySelector, Func`2 elementSelector, IEqualityComparer`1 comparer)
+         at System.Linq.Enumerable.ToDictionary[TSource,TKey,TElement](IEnumerable`1 source, Func`2 keySelector, Func`2 elementSelector, IEqualityComparer`1 comparer)
+         at System.Linq.Enumerable.ToDictionary[TSource,TKey,TElement](IEnumerable`1 source, Func`2 keySelector, Func`2 elementSelector)
+         at Shop.Orders.OrderService.Picking(Int32 id) in /src/SampleGen/Accuracy/Shop/Orders.cs:line 75
+         at Shop.Orders.OrderEndpoints.<>c__DisplayClass1_0.<Map>b__28() in /src/SampleGen/Accuracy/Shop/Orders.cs:line 162
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

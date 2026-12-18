@@ -1,0 +1,5 @@
+2026-12-18 17:13:28.666 +01:00 [WRN] Cancel refused for order 1047
+System.InvalidOperationException: Order 1047 cannot be cancelled: its status is Shipped.
+   at Shop.Orders.OrderService.Cancel(Int32 id) in /src/SampleGen/Accuracy/Shop/Orders.cs:line 65
+   at Shop.Orders.OrderEndpoints.<>c__DisplayClass1_0.<Map>b__25() in /src/SampleGen/Accuracy/Shop/Orders.cs:line 149
+   at Shop.Hosting.RequestPipeline.Optional(ISampleLog log, String logger, String template, Action step, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 23

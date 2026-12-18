@@ -1,0 +1,9 @@
+2026-12-18 17:13:28.697 +01:00 [ERR] Payment for order 2006 failed
+System.Threading.Tasks.TaskCanceledException: The request was canceled due to the configured HttpClient.Timeout of 10 seconds elapsing.
+ ---> System.TimeoutException: A task was canceled.
+   --- End of inner exception stack trace ---
+   at Shop.Payments.GatewayClient.Send(String path) in /src/SampleGen/Accuracy/Shop/Payments.cs:line 26
+   at Shop.Payments.GatewayClient.Charge(Int32 orderId) in /src/SampleGen/Accuracy/Shop/Payments.cs:line 20
+   at Shop.Payments.PaymentService.Pay(Int32 orderId) in /src/SampleGen/Accuracy/Shop/Payments.cs:line 33
+   at Shop.Payments.PaymentEndpoints.<>c__DisplayClass2_0.<Pay>b__0() in /src/SampleGen/Accuracy/Shop/Payments.cs:line 78
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

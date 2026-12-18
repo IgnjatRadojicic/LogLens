@@ -1,0 +1,7 @@
+2026-12-18 17:17:04.521 +01:00 [ERR] Average for region West failed
+System.InvalidOperationException: Sequence contains no elements
+   at System.Linq.ThrowHelper.ThrowNoElementsException()
+   at System.Linq.Enumerable.Average[TSource,TSelector,TAccumulator,TResult](IEnumerable`1 source, Func`2 selector)
+   at Shop.Reports.SalesReport.Average(String region) in /src/SampleGen/Accuracy/Shop/Reports.cs:line 27
+   at Shop.Reports.ReportEndpoints.<>c__DisplayClass2_0.<Map>b__21() in /src/SampleGen/Accuracy/Shop/Reports.cs:line 89
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

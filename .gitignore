@@ -483,6 +483,7 @@ $RECYCLE.BIN/
 
 # LogLens: the sample logs are test fixtures
 !tests/samples/*.log
+!tests/accuracy/logs/*.log
 # LogLens: source folders named Logs (the rule [Ll]ogs/ above is for log output)
 !src/**/Logs/
 !tests/**/Logs/

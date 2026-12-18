@@ -1,0 +1,6 @@
+2026-12-18 17:17:04.551 +01:00 fail: Shop.Reports.ReportsController[0]
+      Grouping report 8013 by day failed
+      System.OverflowException: Arithmetic operation resulted in an overflow.
+         at Shop.Reports.SalesReport.Buckets(Int32 count) in /src/SampleGen/Accuracy/Shop/Reports.cs:line 49
+         at Shop.Reports.ReportEndpoints.<>c__DisplayClass2_0.<Map>b__32() in /src/SampleGen/Accuracy/Shop/Reports.cs:line 111
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

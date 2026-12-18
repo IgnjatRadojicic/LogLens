@@ -1,0 +1,18 @@
+2026-12-18 17:17:03.355 +01:00 info: Shop.Imports.SupplierFiles[0]
+      Feed 4013 line 1: <feed><title>Cups & Mugs</title></feed>
+2026-12-18 17:17:03.359 +01:00 fail: Shop.Imports.SupplierFiles[0]
+      Reading feed 4013 failed
+      System.Xml.XmlException: An error occurred while parsing EntityName. Line 1, position 20.
+         at System.Xml.XmlTextReaderImpl.Throw(Exception e)
+         at System.Xml.XmlTextReaderImpl.Throw(String res, Int32 lineNo, Int32 linePos)
+         at System.Xml.XmlTextReaderImpl.HandleEntityReference(Boolean isInAttributeValue, EntityExpandType expandType, Int32& charRefEndPos)
+         at System.Xml.XmlTextReaderImpl.ParseText(Int32& startPos, Int32& endPos, Int32& outOrChars)
+         at System.Xml.XmlTextReaderImpl.FinishPartialValue()
+         at System.Xml.XmlTextReaderImpl.get_Value()
+         at System.Xml.Linq.XContainer.ContentReader.ReadContentFrom(XContainer rootContainer, XmlReader r)
+         at System.Xml.Linq.XContainer.ReadContentFrom(XmlReader r)
+         at System.Xml.Linq.XDocument.Load(XmlReader reader, LoadOptions options)
+         at System.Xml.Linq.XDocument.Parse(String text, LoadOptions options)
+         at Shop.Imports.SupplierFiles.Title(String xml) in /src/SampleGen/Accuracy/Shop/Imports.cs:line 56
+         at Shop.Imports.ImportEndpoints.<>c__DisplayClass2_0.<Map>b__32() in /src/SampleGen/Accuracy/Shop/Imports.cs:line 129
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

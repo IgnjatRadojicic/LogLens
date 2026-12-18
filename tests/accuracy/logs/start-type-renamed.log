@@ -1,0 +1,12 @@
+2026-12-18 17:17:04.451 +01:00 fail: Shop.Startup.Server[0]
+      Creating the configured clock failed
+      System.TypeLoadException: Could not resolve type 'Shop.Startup.UtcClock' in assembly 'SampleGen, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null'.
+         at System.Reflection.TypeNameResolver.GetTypeFromDefaultAssemblies(String typeName, ReadOnlySpan`1 nestedTypeNames, TypeName parsedName)
+         at System.Reflection.TypeNameResolver.GetType(String escapedTypeName, ReadOnlySpan`1 nestedTypeNames, TypeName parsedName)
+         at System.Reflection.TypeNameResolver.GetSimpleType(TypeName typeName)
+         at System.Reflection.TypeNameResolver.Resolve(TypeName typeName)
+         at System.Reflection.TypeNameResolver.GetType(String typeName, Func`2 assemblyResolver, Func`4 typeResolver, Assembly requestingAssembly, Boolean throwOnError, Boolean ignoreCase, Boolean extensibleParser)
+         at System.Type.GetType(String typeName, Boolean throwOnError)
+         at Shop.Startup.Server.Create(String typeName) in /src/SampleGen/Accuracy/Shop/Startup.cs:line 72
+         at Shop.Startup.StartupTasks.<>c__DisplayClass4_0.<Map>b__38() in /src/SampleGen/Accuracy/Shop/Startup.cs:line 139
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

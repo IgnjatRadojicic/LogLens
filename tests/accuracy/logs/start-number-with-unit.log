@@ -1,0 +1,8 @@
+2026-12-18 17:17:04.433 +01:00 [INF] Server 6001: Http:TimeoutSeconds = 30s
+2026-12-18 17:17:04.433 +01:00 [ERR] Startup of server 6001 failed
+System.FormatException: The input string '30s' was not in a correct format.
+   at System.Number.ThrowFormatException[TChar](ReadOnlySpan`1 value)
+   at System.Int32.Parse(String s)
+   at Shop.Startup.Settings.Number(String name) in /src/SampleGen/Accuracy/Shop/Startup.cs:line 49
+   at Shop.Startup.StartupTasks.<>c.<Map>b__4_29() in /src/SampleGen/Accuracy/Shop/Startup.cs:line 116
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

@@ -1,0 +1,7 @@
+2026-12-18 17:13:28.776 +01:00 [ERR] Receipt for order 2016 failed
+System.ArgumentOutOfRangeException: Index and length must refer to a location within the string. (Parameter 'length')
+   at System.String.ThrowSubstringArgumentOutOfRange(Int32 startIndex, Int32 length)
+   at System.String.Substring(Int32 startIndex, Int32 length)
+   at Shop.Payments.PaymentService.Mask(String cardNumber) in /src/SampleGen/Accuracy/Shop/Payments.cs:line 52
+   at Shop.Payments.PaymentEndpoints.<>c.<Map>b__3_24() in /src/SampleGen/Accuracy/Shop/Payments.cs:line 128
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

@@ -1,0 +1,6 @@
+2026-12-18 17:17:04.533 +01:00 [ERR] Exporting report 8010 failed
+System.ArgumentOutOfRangeException: startIndex cannot be larger than length of string. (Parameter 'startIndex')
+   at System.String.Remove(Int32 startIndex)
+   at Shop.Reports.SalesReport.ShortName(String name, Int32 length) in /src/SampleGen/Accuracy/Shop/Reports.cs:line 43
+   at Shop.Reports.ReportEndpoints.<>c__DisplayClass2_0.<Map>b__29() in /src/SampleGen/Accuracy/Shop/Reports.cs:line 105
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

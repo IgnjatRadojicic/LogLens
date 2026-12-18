@@ -1,0 +1,7 @@
+2026-12-18 17:13:28.695 +01:00 [ERR] Payment for order 2004 failed
+System.Net.Http.HttpRequestException: Response status code does not indicate success: 429 (Too Many Requests).
+   at System.Net.Http.HttpResponseMessage.EnsureSuccessStatusCode()
+   at Shop.Payments.GatewayClient.Charge(Int32 orderId) in /src/SampleGen/Accuracy/Shop/Payments.cs:line 21
+   at Shop.Payments.PaymentService.Pay(Int32 orderId) in /src/SampleGen/Accuracy/Shop/Payments.cs:line 33
+   at Shop.Payments.PaymentEndpoints.<>c__DisplayClass2_0.<Pay>b__0() in /src/SampleGen/Accuracy/Shop/Payments.cs:line 78
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

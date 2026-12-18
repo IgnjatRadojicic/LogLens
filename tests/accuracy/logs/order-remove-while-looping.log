@@ -1,0 +1,6 @@
+2026-12-18 17:13:28.673 +01:00 [ERR] POST /orders/1050/cleanup failed
+System.InvalidOperationException: Collection was modified; enumeration operation may not execute.
+   at System.Collections.Generic.List`1.Enumerator.MoveNext()
+   at Shop.Orders.OrderService.RemoveEmptyLines(Order order) in /src/SampleGen/Accuracy/Shop/Orders.cs:line 79
+   at Shop.Orders.OrderEndpoints.<>c__DisplayClass1_0.<Map>b__29() in /src/SampleGen/Accuracy/Shop/Orders.cs:line 166
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

@@ -1,0 +1,7 @@
+2026-12-18 17:13:28.785 +01:00 [ERR] Password login for iva@example.com failed
+System.FormatException: The input is not a valid Base-64 string as it contains a non-base 64 character, more than two padding characters, or an illegal character among the padding characters.
+   at System.Convert.FromBase64CharPtr(Char* inputPtr, Int32 inputLength)
+   at System.Convert.FromBase64String(String s)
+   at Shop.Identity.PasswordHasher.Salt(User user) in /src/SampleGen/Accuracy/Shop/Identity.cs:line 30
+   at Shop.Identity.IdentityEndpoints.<>c__DisplayClass4_0.<Map>b__23() in /src/SampleGen/Accuracy/Shop/Identity.cs:line 128
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

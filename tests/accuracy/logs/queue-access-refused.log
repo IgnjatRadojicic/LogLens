@@ -1,0 +1,6 @@
+2026-12-18 17:17:03.327 +01:00 fail: Shop.Messaging.Broker[0]
+      Publishing message 3017 failed
+      System.UnauthorizedAccessException: ACCESS_REFUSED - write access to queue 'orders' refused for user 'shop-api'
+         at Shop.Messaging.Broker.Publish(String queue, Byte[] body) in /src/SampleGen/Accuracy/Shop/Messaging.cs:line 84
+         at Shop.Messaging.MessagingEndpoints.<>c.<Map>b__4_31() in /src/SampleGen/Accuracy/Shop/Messaging.cs:line 157
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

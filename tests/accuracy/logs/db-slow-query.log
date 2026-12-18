@@ -1,0 +1,2 @@
+2026-12-18 17:13:28.849 +01:00 [INF] Query 1701: SELECT * FROM stock_moves, 412000 rows read
+2026-12-18 17:13:28.850 +01:00 [WRN] Query 1701 took 8214 ms

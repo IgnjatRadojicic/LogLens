@@ -1,0 +1,6 @@
+2026-12-18 17:17:03.321 +01:00 fail: Shop.Messaging.Broker[0]
+      Publishing message 3013 failed
+      System.InvalidOperationException: The outbox is full: 2 messages are waiting and nothing reads them.
+         at Shop.Messaging.Outbox.Publish(String message) in /src/SampleGen/Accuracy/Shop/Messaging.cs:line 63
+         at Shop.Messaging.MessagingEndpoints.<>c__DisplayClass4_1.<Map>b__27() in /src/SampleGen/Accuracy/Shop/Messaging.cs:line 141
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

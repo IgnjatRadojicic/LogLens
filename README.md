@@ -58,8 +58,24 @@ Download the app or the command-line tool from the
 [Releases](https://github.com/IgnjatRadojicic/LogLens/releases) page. Installation, commands and settings are on
 [Installing and using LogLens](docs/install-and-use.md).
 
-Status: **0.1.0, first preview.** Grouping is solid and tested; the explanations are good when the log names the
-cause, and marked as guesses when it does not.
+Status: **0.2.0, preview.** Grouping is solid and tested. The explanations are a starting point: about
+half name the right cause, see below.
+
+## How accurate is it?
+
+Tested on 200 synthetic .NET problems with a known cause, using Phi-4-mini on a laptop GPU with 4 GB:
+
+| Phi-4-mini's cause | Share |
+|---|---|
+| Right | 48% (±7) |
+| Partly right: the right place, but not the decisive detail | 35% |
+| Wrong | 17% |
+
+Causes marked **High** were right 61% of the time and wrong 7% of the time. Treat an explanation as a starting point, not
+as a verdict.
+
+Claude wrote the problems and graded the answers; no person has checked the grades yet. The method, the data and the
+limits are in [Results](docs/how-it-works/07-results.md).
 
 ## How LogLens works
 
@@ -70,7 +86,8 @@ A walk through the whole flow, one step per page, from the raw log file to a che
 3. [Running a model on your PC](docs/how-it-works/03-running-models-locally.md): Foundry Local, Phi Silica and tokens
 4. [What the model sees](docs/how-it-works/04-what-the-model-sees.md): building the prompt and reading the answer
 5. [How a model writes](docs/how-it-works/05-how-a-model-writes.md): tokens, probabilities and why prompts are not rules
-6. [Checking the answer](docs/how-it-works/06-checking-the-answer.md): evidence levels, and what testing taught us
+6. [Checking the answer](docs/how-it-works/06-checking-the-answer.md): how High, Medium and Low are decided
+7. [Results](docs/how-it-works/07-results.md): how accurate the explanations are, how that was measured, and what does not work well
 
 ## License
 

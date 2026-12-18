@@ -1,0 +1,7 @@
+2026-12-18 17:13:28.810 +01:00 [ERR] GET /me failed
+System.FormatException: The input string 'google|1187' was not in a correct format.
+   at System.Number.ThrowFormatException[TChar](ReadOnlySpan`1 value)
+   at System.Int32.Parse(String s)
+   at Shop.Identity.CurrentUser.ReadId() in /src/SampleGen/Accuracy/Shop/Identity.cs:line 62
+   at Shop.Identity.IdentityEndpoints.<>c.<Map>b__4_33() in /src/SampleGen/Accuracy/Shop/Identity.cs:line 162
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

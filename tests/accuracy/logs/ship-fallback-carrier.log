@@ -1,0 +1,4 @@
+2026-12-18 17:17:04.517 +01:00 info: Shop.Integrations.ShippingService[0]
+      Parcel 7019: no answer from FastShip within 3 s
+2026-12-18 17:17:04.517 +01:00 warn: Shop.Integrations.ShippingService[0]
+      Parcel 7019 booked with the second carrier PostEU

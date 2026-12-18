@@ -12,6 +12,7 @@
     <Project Path="tests/LogLens.Tests/LogLens.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/">
+    <Project Path="tools/AccuracyRun/AccuracyRun.csproj" />
     <Project Path="tools/SampleGen/SampleGen.csproj" />
   </Folder>
 </Solution>

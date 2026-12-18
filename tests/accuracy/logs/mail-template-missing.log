@@ -1,0 +1,7 @@
+2026-12-18 17:17:03.226 +01:00 fail: Shop.Messaging.Mailer[0]
+      Rendering mail 3007 failed
+      System.Collections.Generic.KeyNotFoundException: The given key 'refund' was not present in the dictionary.
+         at System.Collections.Generic.Dictionary`2.get_Item(TKey key)
+         at Shop.Messaging.Mailer.Render(String template, Object[] values) in /src/SampleGen/Accuracy/Shop/Messaging.cs:line 41
+         at Shop.Messaging.MessagingEndpoints.<>c__DisplayClass4_0.<Map>b__21() in /src/SampleGen/Accuracy/Shop/Messaging.cs:line 120
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

@@ -1,0 +1,7 @@
+2026-12-18 17:17:03.342 +01:00 fail: Shop.Imports.PriceImport[0]
+      Import 4007, line 5 failed
+      System.FormatException: String 'yes' was not recognized as a valid Boolean.
+         at System.Boolean.Parse(String value)
+         at Shop.Imports.CsvImporter.Active(String text) in /src/SampleGen/Accuracy/Shop/Imports.cs:line 33
+         at Shop.Imports.ImportEndpoints.<>c__DisplayClass2_0.<Map>b__26() in /src/SampleGen/Accuracy/Shop/Imports.cs:line 106
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

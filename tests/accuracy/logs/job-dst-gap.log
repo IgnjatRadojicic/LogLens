@@ -1,0 +1,7 @@
+2026-12-18 17:17:03.387 +01:00 [ERR] Planning run 5004 for 2026-03-29 02:30 Europe/Berlin failed
+System.ArgumentException: The supplied DateTime represents an invalid time.  For example, when the clock is adjusted forward, any time in the period that is skipped is invalid. (Parameter 'dateTime')
+   at System.TimeZoneInfo.ConvertTime(DateTime dateTime, TimeZoneInfo sourceTimeZone, TimeZoneInfo destinationTimeZone, TimeZoneInfoOptions flags, CachedData cachedData)
+   at System.TimeZoneInfo.ConvertTimeToUtc(DateTime dateTime, TimeZoneInfo sourceTimeZone)
+   at Shop.Scheduling.Calendar.ToUtc(DateTime local, String zone) in /src/SampleGen/Accuracy/Shop/Scheduling.cs:line 26
+   at Shop.Scheduling.SchedulingEndpoints.<>c__DisplayClass1_0.<Map>b__23() in /src/SampleGen/Accuracy/Shop/Scheduling.cs:line 116
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

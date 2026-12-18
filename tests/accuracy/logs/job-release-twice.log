@@ -1,0 +1,5 @@
+2026-12-18 17:17:04.417 +01:00 [ERR] Run 5016 failed while finishing
+System.Threading.SemaphoreFullException: Adding the specified count to the semaphore would cause it to exceed its maximum count.
+   at System.Threading.SemaphoreSlim.Release(Int32 releaseCount)
+   at Shop.Scheduling.Worker.Leave() in /src/SampleGen/Accuracy/Shop/Scheduling.cs:line 84
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

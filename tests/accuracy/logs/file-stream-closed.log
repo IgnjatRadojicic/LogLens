@@ -1,0 +1,7 @@
+2026-12-18 17:17:03.368 +01:00 [ERR] Reading upload 4018 failed
+System.ArgumentException: Stream was not readable.
+   at System.IO.StreamReader..ctor(Stream stream, Encoding encoding, Boolean detectEncodingFromByteOrderMarks, Int32 bufferSize, Boolean leaveOpen)
+   at System.IO.StreamReader..ctor(Stream stream)
+   at Shop.Imports.SupplierFiles.ReadTwice() in /src/SampleGen/Accuracy/Shop/Imports.cs:line 73
+   at Shop.Imports.ImportEndpoints.<>c__DisplayClass2_0.<Map>b__37() in /src/SampleGen/Accuracy/Shop/Imports.cs:line 140
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

@@ -14,6 +14,9 @@
   <ItemGroup>
     <!-- The generated samples (tools/SampleGen) are copied next to the tests as samples/... -->
     <None Include="..\samples\**\*" Exclude="..\samples\.gitkeep" LinkBase="samples" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\accuracy\**\*" LinkBase="accuracy" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\docs\how-it-works\07-results.md" LinkBase="accuracy" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\README.md" LinkBase="readme" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,0 +1,5 @@
+2026-12-18 17:17:04.552 +01:00 [ERR] Reading 'sales' from the cache failed
+System.InvalidCastException: Unable to cast object of type 'System.String' to type 'Shop.Reports.SalesReport'.
+   at Shop.Reports.ReportCache.Report(String key) in /src/SampleGen/Accuracy/Shop/Reports.cs:line 58
+   at Shop.Reports.ReportEndpoints.<>c.<Map>b__2_33() in /src/SampleGen/Accuracy/Shop/Reports.cs:line 117
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

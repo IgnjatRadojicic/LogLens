@@ -1,0 +1,5 @@
+2026-12-18 17:17:04.516 +01:00 [ERR] Tracking parcel 7018 failed
+System.Net.Http.HttpRequestException: The proxy tunnel request to proxy 'http://proxy.corp:3128/' failed with status code '407'.
+   at Shop.Integrations.Transport.Call() in /src/SampleGen/Accuracy/Shop/Integrations.cs:line 80
+   at Shop.Integrations.IntegrationEndpoints.<>c.<Map>b__3_37() in /src/SampleGen/Accuracy/Shop/Integrations.cs:line 152
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

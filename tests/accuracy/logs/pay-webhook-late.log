@@ -1,0 +1,2 @@
+2026-12-18 17:13:28.781 +01:00 [INF] Order 2020 cancelled: not paid within 30 minutes
+2026-12-18 17:13:28.781 +01:00 [WRN] Webhook payment.succeeded for order 2020 ignored: order is not open

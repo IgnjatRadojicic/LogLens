@@ -1,0 +1,4 @@
+2026-12-18 17:17:03.329 +01:00 info: Shop.Messaging.OrderConsumer[0]
+      Message 3019 handled
+2026-12-18 17:17:03.330 +01:00 warn: Shop.Messaging.OrderConsumer[0]
+      Message 3019 skipped: already handled

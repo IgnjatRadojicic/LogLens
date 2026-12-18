@@ -1,0 +1,8 @@
+2026-12-18 17:17:04.526 +01:00 fail: Shop.Reports.ReportsController[0]
+      Last sale in region north failed
+      System.InvalidOperationException: Sequence contains no matching element
+         at System.Linq.ThrowHelper.ThrowNoMatchException()
+         at System.Linq.Enumerable.Last[TSource](IEnumerable`1 source, Func`2 predicate)
+         at Shop.Reports.SalesReport.Last(String region) in /src/SampleGen/Accuracy/Shop/Reports.cs:line 33
+         at Shop.Reports.ReportEndpoints.<>c__DisplayClass2_0.<Map>b__24() in /src/SampleGen/Accuracy/Shop/Reports.cs:line 95
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

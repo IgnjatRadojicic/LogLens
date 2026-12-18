@@ -1,0 +1,7 @@
+2026-12-18 17:13:28.846 +01:00 fail: Shop.Inventory.StockController[0]
+      Updating product PEN-2 failed
+      System.ArgumentException: Cannot write DateTime with Kind=Local to PostgreSQL type 'timestamp with time zone', only UTC is supported.
+         at Shop.Inventory.StockDatabase.SaveChanges() in /src/SampleGen/Accuracy/Shop/Inventory.cs:line 17
+         at Shop.Inventory.StockRepository.Save(String sku) in /src/SampleGen/Accuracy/Shop/Inventory.cs:line 22
+         at Shop.Inventory.InventoryEndpoints.<>c.<Map>b__4_36() in /src/SampleGen/Accuracy/Shop/Inventory.cs:line 104
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

@@ -1,0 +1,6 @@
+2026-12-18 17:17:03.366 +01:00 warn: Shop.Imports.SupplierFiles[0]
+      Upload 4017 refused
+      System.UnauthorizedAccessException: File name '../../appsettings.json' leaves the upload folder.
+         at Shop.Imports.SupplierFiles.SafeName(String name) in /src/SampleGen/Accuracy/Shop/Imports.cs:line 63
+         at Shop.Imports.ImportEndpoints.<>c__DisplayClass2_0.<Map>b__36() in /src/SampleGen/Accuracy/Shop/Imports.cs:line 138
+         at Shop.Hosting.RequestPipeline.Optional(ISampleLog log, String logger, String template, Action step, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 23

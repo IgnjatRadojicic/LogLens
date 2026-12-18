@@ -1,0 +1,6 @@
+2026-12-18 17:13:28.686 +01:00 info: Shop.Orders.ReservationService[0]
+      Reserved stock for order 1073 for 15 minutes
+2026-12-18 17:13:28.686 +01:00 info: Shop.Orders.ReservationService[0]
+      Order 1073 was paid 22 minutes after the reservation
+2026-12-18 17:13:28.686 +01:00 warn: Shop.Orders.ReservationService[0]
+      No reserved stock for order 1073, moved to backorder

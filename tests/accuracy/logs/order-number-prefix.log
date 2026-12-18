@@ -1,0 +1,8 @@
+2026-12-18 17:13:28.677 +01:00 fail: Shop.Orders.OrdersController[0]
+      GET /orders/by-number/ORD-10A7 failed
+      System.FormatException: The input string '10A7' was not in a correct format.
+         at System.Number.ThrowFormatException[TChar](ReadOnlySpan`1 value)
+         at System.Int32.Parse(String s)
+         at Shop.Orders.OrderService.ParseNumber(String number) in /src/SampleGen/Accuracy/Shop/Orders.cs:line 96
+         at Shop.Orders.OrderEndpoints.<>c__DisplayClass1_0.<Map>b__32() in /src/SampleGen/Accuracy/Shop/Orders.cs:line 175
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

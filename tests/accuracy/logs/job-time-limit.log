@@ -1,0 +1,8 @@
+2026-12-18 17:17:03.401 +01:00 [INF] Run 5012 started with a limit of 1 s
+2026-12-18 17:17:04.409 +01:00 [ERR] Run 5012 failed after 1 s
+System.OperationCanceledException: The operation was canceled.
+   at System.Threading.CancellationToken.ThrowOperationCanceledException()
+   at System.Threading.CancellationToken.ThrowIfCancellationRequested()
+   at Shop.Scheduling.JobRunner.StopAfter(TimeSpan limit, CancellationToken stopping) in /src/SampleGen/Accuracy/Shop/Scheduling.cs:line 70
+   at Shop.Scheduling.SchedulingEndpoints.<>c__DisplayClass1_0.<Map>b__33() in /src/SampleGen/Accuracy/Shop/Scheduling.cs:line 140
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

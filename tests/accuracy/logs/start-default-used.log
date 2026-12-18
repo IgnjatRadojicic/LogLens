@@ -1,0 +1,2 @@
+2026-12-18 17:17:04.455 +01:00 warn: Shop.Startup.Settings[0]
+      Cache:Minutes is not set, using the default of 5 minutes

@@ -1,0 +1,6 @@
+2026-12-18 17:17:04.524 +01:00 [ERR] GET /reports/sales/rank/2 failed
+System.IndexOutOfRangeException: Index was outside the bounds of the array.
+   at <>z__ReadOnlyArray`1.System.Collections.Generic.IReadOnlyList<T>.get_Item(Int32 index)
+   at Shop.Reports.SalesReport.ByRank(Int32 rank) in /src/SampleGen/Accuracy/Shop/Reports.cs:line 31
+   at Shop.Reports.ReportEndpoints.<>c__DisplayClass2_0.<Map>b__23() in /src/SampleGen/Accuracy/Shop/Reports.cs:line 93
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

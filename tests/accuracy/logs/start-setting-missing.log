@@ -1,0 +1,6 @@
+2026-12-18 17:17:04.432 +01:00 fail: Shop.Startup.Settings[0]
+      Application startup failed
+      System.InvalidOperationException: The setting 'ConnectionStrings:Shop' is missing.
+         at Shop.Startup.Settings.Get(String name) in /src/SampleGen/Accuracy/Shop/Startup.cs:line 47
+         at Shop.Startup.StartupTasks.<>c__DisplayClass4_0.<Map>b__28() in /src/SampleGen/Accuracy/Shop/Startup.cs:line 111
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

@@ -1,0 +1,8 @@
+2026-12-18 17:17:04.555 +01:00 [ERR] Reading the totals for report 8016 failed
+System.IO.InvalidDataException: The totals file has no rows.
+   at Shop.Reports.ReportCache.<>c.<.ctor>b__6_0() in /src/SampleGen/Accuracy/Shop/Reports.cs:line 60
+   at System.Lazy`1.ViaFactory(LazyThreadSafetyMode mode)
+   at System.Lazy`1.ExecutionAndPublication(LazyHelper executionAndPublication, Boolean useDefaultConstructor)
+   at System.Lazy`1.CreateValue()
+   at Shop.Reports.ReportEndpoints.<>c.<Map>b__2_35() in /src/SampleGen/Accuracy/Shop/Reports.cs:line 122
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

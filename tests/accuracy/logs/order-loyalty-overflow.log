@@ -1,0 +1,9 @@
+2026-12-18 17:13:28.680 +01:00 info: Shop.Orders.OrdersController[0]
+      Computing loyalty points for order 1061, total 48000
+2026-12-18 17:13:28.680 +01:00 fail: Shop.Orders.OrdersController[0]
+      Loyalty points for order 1061 failed
+      System.OverflowException: Value was either too large or too small for an Int32.
+         at System.Decimal.ToInt32(Decimal d)
+         at Shop.Orders.OrderTotals.LoyaltyPoints(Decimal total) in /src/SampleGen/Accuracy/Shop/Orders.cs:line 34
+         at Shop.Orders.OrderEndpoints.<>c.<Map>b__1_34() in /src/SampleGen/Accuracy/Shop/Orders.cs:line 184
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

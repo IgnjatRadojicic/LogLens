@@ -1,0 +1,8 @@
+2026-12-18 17:13:28.786 +01:00 info: Shop.Identity.AuthController[0]
+      User old@example.com has password format v1 (no salt)
+2026-12-18 17:13:28.786 +01:00 fail: Shop.Identity.AuthController[0]
+      Password login for old@example.com failed
+      System.IndexOutOfRangeException: Index was outside the bounds of the array.
+         at Shop.Identity.PasswordHasher.Hash(User user) in /src/SampleGen/Accuracy/Shop/Identity.cs:line 32
+         at Shop.Identity.IdentityEndpoints.<>c__DisplayClass4_0.<Map>b__24() in /src/SampleGen/Accuracy/Shop/Identity.cs:line 133
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

@@ -1,0 +1,6 @@
+2026-12-18 17:13:28.775 +01:00 fail: Shop.Payments.PaymentsController[0]
+      Fee for order 2015 failed
+      System.NotSupportedException: Payment method 'klarna' has no fee rule.
+         at Shop.Payments.PaymentService.Fee(String method) in /src/SampleGen/Accuracy/Shop/Payments.cs:line 49
+         at Shop.Payments.PaymentEndpoints.<>c.<Map>b__3_23() in /src/SampleGen/Accuracy/Shop/Payments.cs:line 126
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

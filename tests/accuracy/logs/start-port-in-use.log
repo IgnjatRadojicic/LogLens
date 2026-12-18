@@ -1,0 +1,7 @@
+2026-12-18 17:17:04.447 +01:00 [ERR] Application startup failed
+System.IO.IOException: Failed to bind to address http://0.0.0.0:8080.
+ ---> System.Net.Sockets.SocketException (10048): Only one usage of each socket address (protocol/network address/port) is normally permitted.
+   --- End of inner exception stack trace ---
+   at Shop.Startup.Server.Listen(Int32 port, Exception failure) in /src/SampleGen/Accuracy/Shop/Startup.cs:line 68
+   at Shop.Startup.StartupTasks.<>c__DisplayClass4_0.<Map>b__35() in /src/SampleGen/Accuracy/Shop/Startup.cs:line 133
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

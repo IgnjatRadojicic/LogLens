@@ -1,0 +1,10 @@
+2026-12-18 17:13:28.844 +01:00 info: Microsoft.EntityFrameworkCore.Database.Command[0]
+      Request 3302: executing DbCommand [CommandTimeout='30'] SELECT id, sku, shelf FROM stock
+2026-12-18 17:13:28.844 +01:00 fail: Shop.Inventory.StockController[0]
+      GET /stock failed, request 3302
+      Npgsql.NpgsqlException (0x80004005): Exception while reading from stream
+       ---> System.TimeoutException: Timeout during reading attempt
+         at Shop.Inventory.StockDatabase.Execute(String sql) in /src/SampleGen/Accuracy/Shop/Inventory.cs:line 14
+         at Shop.Inventory.StockRepository.Load() in /src/SampleGen/Accuracy/Shop/Inventory.cs:line 30
+         at Shop.Inventory.InventoryEndpoints.<>c.<Map>b__4_34() in /src/SampleGen/Accuracy/Shop/Inventory.cs:line 97
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

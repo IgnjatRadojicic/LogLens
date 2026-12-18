@@ -1,0 +1,7 @@
+2026-12-18 17:17:04.514 +01:00 [ERR] Calling the warehouse for parcel 7016 failed
+System.Net.Http.HttpRequestException: A socket operation was attempted to an unreachable network. (10.20.0.7:8443)
+ ---> System.Net.Sockets.SocketException (10051): A socket operation was attempted to an unreachable network.
+   --- End of inner exception stack trace ---
+   at Shop.Integrations.Transport.Call() in /src/SampleGen/Accuracy/Shop/Integrations.cs:line 80
+   at Shop.Integrations.IntegrationEndpoints.<>c.<Map>b__3_35() in /src/SampleGen/Accuracy/Shop/Integrations.cs:line 145
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

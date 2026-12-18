@@ -1,0 +1,7 @@
+2026-12-18 17:17:04.554 +01:00 fail: Shop.Reports.ReportsController[0]
+      Reading report 8015 from the cache failed
+      System.Collections.Generic.KeyNotFoundException: The given key 'sales-2026-12' was not present in the dictionary.
+         at System.Collections.Generic.Dictionary`2.get_Item(TKey key)
+         at Shop.Reports.ReportCache.Report(String key) in /src/SampleGen/Accuracy/Shop/Reports.cs:line 58
+         at Shop.Reports.ReportEndpoints.<>c.<Map>b__2_34() in /src/SampleGen/Accuracy/Shop/Reports.cs:line 120
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

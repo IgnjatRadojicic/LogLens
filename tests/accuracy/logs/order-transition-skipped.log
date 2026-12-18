@@ -1,0 +1,5 @@
+2026-12-18 17:13:28.682 +01:00 [ERR] POST /orders/1070/ship failed
+System.InvalidOperationException: Transition Draft -> Shipped is not allowed.
+   at Shop.Orders.OrderStateMachine.Move(Order order, String to) in /src/SampleGen/Accuracy/Shop/Orders.cs:line 107
+   at Shop.Orders.OrderEndpoints.<>c.<Map>b__1_35() in /src/SampleGen/Accuracy/Shop/Orders.cs:line 188
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

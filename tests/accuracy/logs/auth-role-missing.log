@@ -1,0 +1,6 @@
+2026-12-18 17:13:28.811 +01:00 warn: Shop.Identity.AuthController[0]
+      DELETE /users/7 denied
+      System.UnauthorizedAccessException: User marko needs the role Admin.
+         at Shop.Identity.CurrentUser.Require(String role) in /src/SampleGen/Accuracy/Shop/Identity.cs:line 68
+         at Shop.Identity.IdentityEndpoints.<>c.<Map>b__4_34() in /src/SampleGen/Accuracy/Shop/Identity.cs:line 164
+         at Shop.Hosting.RequestPipeline.Optional(ISampleLog log, String logger, String template, Action step, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 23

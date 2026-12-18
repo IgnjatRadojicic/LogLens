@@ -1,0 +1,5 @@
+2026-12-18 17:17:03.384 +01:00 [ERR] Run 5002 of monthly-report failed
+System.TimeoutException: Could not take the lock 'monthly-report' within 5 seconds: held by worker-2.
+   at Shop.Scheduling.JobLock.Take(String job, String owner) in /src/SampleGen/Accuracy/Shop/Scheduling.cs:line 17
+   at Shop.Scheduling.SchedulingEndpoints.<>c__DisplayClass1_1.<Map>b__21() in /src/SampleGen/Accuracy/Shop/Scheduling.cs:line 110
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

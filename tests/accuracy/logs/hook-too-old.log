@@ -1,0 +1,5 @@
+2026-12-18 17:17:04.511 +01:00 [WRN] Webhook 7014 refused
+System.InvalidOperationException: The webhook is 48 minutes old; the limit is 5 minutes.
+   at Shop.Integrations.WebhookReceiver.CheckAge(DateTimeOffset sent, DateTimeOffset now) in /src/SampleGen/Accuracy/Shop/Integrations.cs:line 73
+   at Shop.Integrations.IntegrationEndpoints.<>c.<Map>b__3_33() in /src/SampleGen/Accuracy/Shop/Integrations.cs:line 139
+   at Shop.Hosting.RequestPipeline.Optional(ISampleLog log, String logger, String template, Action step, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 23

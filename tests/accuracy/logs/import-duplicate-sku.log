@@ -1,0 +1,8 @@
+2026-12-18 17:17:03.344 +01:00 [ERR] Import 4008 failed
+System.ArgumentException: An item with the same key has already been added. Key: MUG-1
+   at System.Collections.Generic.Dictionary`2.TryInsert(TKey key, TValue value, InsertionBehavior behavior)
+   at System.Collections.Generic.Dictionary`2.Add(TKey key, TValue value)
+   at System.Linq.Enumerable.ToDictionary[TSource,TKey](IEnumerable`1 source, Func`2 keySelector, IEqualityComparer`1 comparer)
+   at Shop.Imports.CsvImporter.Index(String[] lines) in /src/SampleGen/Accuracy/Shop/Imports.cs:line 35
+   at Shop.Imports.ImportEndpoints.<>c__DisplayClass2_0.<Map>b__27() in /src/SampleGen/Accuracy/Shop/Imports.cs:line 108
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

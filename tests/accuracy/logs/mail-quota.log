@@ -1,0 +1,6 @@
+2026-12-18 17:17:03.223 +01:00 [ERR] Mail 3006 to ana@example.com failed
+System.Net.Mail.SmtpException: The server response was: 4.7.28 Daily sending quota of 500 messages exceeded
+   at Shop.Messaging.MailServer.Deliver(MailMessage mail) in /src/SampleGen/Accuracy/Shop/Messaging.cs:line 17
+   at Shop.Messaging.Mailer.Send(String to, String subject) in /src/SampleGen/Accuracy/Shop/Messaging.cs:line 27
+   at Shop.Messaging.MessagingEndpoints.<>c__DisplayClass3_0.<Send>b__0() in /src/SampleGen/Accuracy/Shop/Messaging.cs:line 95
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

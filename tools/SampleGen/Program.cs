@@ -1,11 +1,18 @@
 ﻿// Writes LogLens's sample logs: the same fake-app scenario through every supported logging library and format.
 // Usage (from the repo root): dotnet run --project tools/SampleGen -- tests/samples
+// The accuracy test's logs:   dotnet run --project tools/SampleGen -- accuracy tests/accuracy
 
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Console;
 using SampleGen;
+using SampleGen.Accuracy;
 using Serilog.Formatting.Compact;
+
+if (args is ["accuracy", var folder])
+{
+    return AccuracyLogs.Write(folder, AccuracyProblems.All);
+}
 
 var outDir = Path.GetFullPath(args.Length > 0 ? args[0] : Path.Combine("tests", "samples"));
 Directory.CreateDirectory(outDir);

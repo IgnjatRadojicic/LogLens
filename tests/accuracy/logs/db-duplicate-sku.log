@@ -1,0 +1,14 @@
+2026-12-18 17:13:28.823 +01:00 fail: Shop.Inventory.StockController[0]
+      Adding product MUG-1 failed
+      Microsoft.EntityFrameworkCore.DbUpdateException: An error occurred while saving the entity changes. See the inner exception for details.
+       ---> Npgsql.PostgresException (0x80004005): 23505: duplicate key value violates unique constraint "IX_products_sku"
+        Exception data:
+          Severity: ERROR
+          SqlState: 23505
+          MessageText: duplicate key value violates unique constraint "IX_products_sku"
+          ConstraintName: IX_products_sku
+         --- End of inner exception stack trace ---
+         at Shop.Inventory.StockDatabase.SaveChanges() in /src/SampleGen/Accuracy/Shop/Inventory.cs:line 17
+         at Shop.Inventory.StockRepository.Save(String sku) in /src/SampleGen/Accuracy/Shop/Inventory.cs:line 22
+         at Shop.Inventory.InventoryEndpoints.<>c.<Map>b__4_20() in /src/SampleGen/Accuracy/Shop/Inventory.cs:line 46
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

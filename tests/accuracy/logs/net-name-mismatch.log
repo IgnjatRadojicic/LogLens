@@ -1,0 +1,8 @@
+2026-12-18 17:17:04.515 +01:00 fail: Shop.Integrations.ShippingService[0]
+      Calling the warehouse for parcel 7017 failed
+      System.Net.Http.HttpRequestException: The SSL connection could not be established, see inner exception.
+       ---> System.Security.Authentication.AuthenticationException: The remote certificate is invalid according to the validation procedure: RemoteCertificateNameMismatch
+         --- End of inner exception stack trace ---
+         at Shop.Integrations.Transport.Call() in /src/SampleGen/Accuracy/Shop/Integrations.cs:line 80
+         at Shop.Integrations.IntegrationEndpoints.<>c.<Map>b__3_36() in /src/SampleGen/Accuracy/Shop/Integrations.cs:line 148
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

@@ -1,0 +1,10 @@
+2026-12-18 17:17:04.437 +01:00 info: Shop.Startup.Settings[0]
+      Server 6002: Catalog:Url = catalog.internal/api
+2026-12-18 17:17:04.438 +01:00 fail: Shop.Startup.Settings[0]
+      Startup of server 6002 failed
+      System.UriFormatException: Invalid URI: The format of the URI could not be determined.
+         at System.Uri.CreateThis(String uri, Boolean dontEscape, UriKind uriKind, UriCreationOptions& creationOptions)
+         at System.Uri..ctor(String uriString)
+         at Shop.Startup.Settings.Address(String name) in /src/SampleGen/Accuracy/Shop/Startup.cs:line 51
+         at Shop.Startup.StartupTasks.<>c.<Map>b__4_30() in /src/SampleGen/Accuracy/Shop/Startup.cs:line 122
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

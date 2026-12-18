@@ -1,0 +1,12 @@
+2026-12-18 17:13:28.830 +01:00 [ERR] Updating product MUG-2 failed
+Microsoft.EntityFrameworkCore.DbUpdateException: An error occurred while saving the entity changes. See the inner exception for details.
+ ---> Npgsql.PostgresException (0x80004005): 22001: value too long for type character varying(200)
+  Exception data:
+    Severity: ERROR
+    SqlState: 22001
+    MessageText: value too long for type character varying(200)
+   --- End of inner exception stack trace ---
+   at Shop.Inventory.StockDatabase.SaveChanges() in /src/SampleGen/Accuracy/Shop/Inventory.cs:line 17
+   at Shop.Inventory.StockRepository.Save(String sku) in /src/SampleGen/Accuracy/Shop/Inventory.cs:line 22
+   at Shop.Inventory.InventoryEndpoints.<>c.<Map>b__4_25() in /src/SampleGen/Accuracy/Shop/Inventory.cs:line 64
+   at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

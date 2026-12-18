@@ -1,0 +1,6 @@
+2026-12-18 17:17:04.479 +01:00 fail: Shop.Integrations.ShippingService[0]
+      Tracking parcel 7001 failed
+      System.NullReferenceException: Object reference not set to an instance of an object.
+         at Shop.Integrations.ShippingService.City(String parcel) in /src/SampleGen/Accuracy/Shop/Integrations.cs:line 45
+         at Shop.Integrations.IntegrationEndpoints.<>c.<Map>b__3_20() in /src/SampleGen/Accuracy/Shop/Integrations.cs:line 93
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

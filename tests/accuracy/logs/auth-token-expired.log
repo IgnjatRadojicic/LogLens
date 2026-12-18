@@ -1,0 +1,6 @@
+2026-12-18 17:13:28.799 +01:00 warn: Shop.Identity.AuthController[0]
+      Request rejected
+      System.UnauthorizedAccessException: Lifetime validation failed. The token is expired. ValidTo: '2026-12-18 09:00:00Z', current time: '2026-12-18 09:42:00Z'.
+         at Shop.Identity.TokenReader.CheckExpiry(DateTime validTo, DateTime now) in /src/SampleGen/Accuracy/Shop/Identity.cs:line 48
+         at Shop.Identity.IdentityEndpoints.<>c.<Map>b__4_28() in /src/SampleGen/Accuracy/Shop/Identity.cs:line 143
+         at Shop.Hosting.RequestPipeline.Optional(ISampleLog log, String logger, String template, Action step, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 23

@@ -1,0 +1,11 @@
+2026-12-18 17:17:03.379 +01:00 fail: Shop.Imports.SupplierFiles[0]
+      Reading the quantity from feed 4019 failed
+      System.InvalidOperationException: The requested operation requires an element of type 'Number', but the target element has type 'String'.
+         at System.Text.Json.ThrowHelper.ThrowJsonElementWrongTypeException(JsonTokenType expectedType, JsonTokenType actualType)
+         at System.Text.Json.JsonDocument.CheckExpectedType(JsonTokenType expected, JsonTokenType actual)
+         at System.Text.Json.JsonDocument.TryGetValue(Int32 index, Int32& value)
+         at System.Text.Json.JsonElement.TryGetInt32(Int32& value)
+         at System.Text.Json.JsonElement.GetInt32()
+         at Shop.Imports.Feed.Quantity(String json) in /src/SampleGen/Accuracy/Shop/Imports.cs:line 79
+         at Shop.Imports.ImportEndpoints.<>c.<Map>b__2_38() in /src/SampleGen/Accuracy/Shop/Imports.cs:line 142
+         at Shop.Hosting.RequestPipeline.Handle(ISampleLog log, String logger, String template, Action endpoint, Object[] args) in /src/SampleGen/Accuracy/RequestPipeline.cs:line 10

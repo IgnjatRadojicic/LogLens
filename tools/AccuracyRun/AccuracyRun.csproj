@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\LogLens.Core\LogLens.Core.csproj" />
+    <ProjectReference Include="..\..\src\LogLens.AI\LogLens.AI.csproj" />
+  </ItemGroup>
+
+</Project>

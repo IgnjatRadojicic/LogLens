@@ -1,0 +1,4 @@
+2026-12-18 17:17:04.558 +01:00 info: Shop.Reports.RemoteCache[0]
+      Entry 8019 expired, 214 requests are computing it now
+2026-12-18 17:17:04.558 +01:00 warn: Shop.Reports.RemoteCache[0]
+      Entry 8019 took 9 s to compute
